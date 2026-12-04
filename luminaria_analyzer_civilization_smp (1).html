@@ -1,0 +1,3660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luminaria Analyzer — Civilization SMP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    // Apply saved theme immediately before first paint to prevent flash
+    (function () {
+      try {
+        const savedTheme = localStorage.getItem('luminaria_theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      } catch (_) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            civGold: 'var(--accent-gold)',
+            smpRed: 'var(--accent-crimson)',
+            emeraldOk: 'var(--accent-emerald)',
+            skyAccent: 'var(--accent-sky)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #0B0E17;
+      --bg-header: rgba(11, 14, 23, 0.90);
+      --bg-nav: rgba(15, 20, 32, 0.85);
+      --bg-surface: #131826;
+      --bg-surface-2: #0F1420;
+      --bg-surface-hover: #1A2133;
+      --border-hairline: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --accent-gold: #F59E0B;
+      --accent-gold-hover: #FBBF24;
+      --accent-gold-contrast: #0B0E17;
+      --accent-crimson: #DC2626;
+      --accent-crimson-soft: rgba(220, 38, 38, 0.16);
+      --accent-crimson-text: #FCA5A5;
+      --accent-emerald: #10B981;
+      --accent-emerald-soft: rgba(16, 185, 129, 0.14);
+      --accent-emerald-text: #6EE7B7;
+      --accent-sky: #38BDF8;
+      --diff-add-bg: rgba(16, 185, 129, 0.14);
+      --diff-add-text: #6EE7B7;
+      --diff-del-bg: rgba(220, 38, 38, 0.16);
+      --diff-del-text: #FCA5A5;
+      --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --chart-grid: rgba(255, 255, 255, 0.06);
+      --chart-proj-line: #E2E8F0;
+      --slider-track: #1E263D;
+    }
+
+    [data-theme="light"] {
+      --bg-canvas: #F8FAFC;
+      --bg-header: rgba(248, 250, 252, 0.92);
+      --bg-nav: rgba(241, 245, 249, 0.90);
+      --bg-surface: #FFFFFF;
+      --bg-surface-2: #F1F5F9;
+      --bg-surface-hover: #E2E8F0;
+      --border-hairline: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --accent-gold: #D97706;
+      --accent-gold-hover: #B45309;
+      --accent-gold-contrast: #FFFFFF;
+      --accent-crimson: #DC2626;
+      --accent-crimson-soft: rgba(220, 38, 38, 0.10);
+      --accent-crimson-text: #991B1B;
+      --accent-emerald: #059669;
+      --accent-emerald-soft: rgba(16, 185, 129, 0.12);
+      --accent-emerald-text: #065F46;
+      --accent-sky: #0284C7;
+      --diff-add-bg: rgba(16, 185, 129, 0.12);
+      --diff-add-text: #065F46;
+      --diff-del-bg: rgba(220, 38, 38, 0.10);
+      --diff-del-text: #991B1B;
+      --card-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --chart-grid: rgba(15, 23, 42, 0.08);
+      --chart-proj-line: #0F172A;
+      --slider-track: #CBD5E1;
+    }
+
+    html { scroll-behavior: smooth; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    /* Semantic Surface & Border Utilities */
+    .theme-header {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border-hairline);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .theme-nav-bar {
+      background-color: var(--bg-nav);
+      border-top: 1px solid var(--border-hairline);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .surface-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      box-shadow: var(--card-shadow);
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .surface-inset {
+      background-color: var(--bg-surface-2);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .surface-pill {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+    .surface-pill:hover {
+      background-color: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .hairline-border {
+      border-color: var(--border-hairline);
+    }
+
+    .text-t-primary { color: var(--text-primary); }
+    .text-t-secondary { color: var(--text-secondary); }
+    .text-t-muted { color: var(--text-muted); }
+    .text-t-gold { color: var(--accent-gold); }
+    .text-t-crimson { color: var(--accent-crimson-text); }
+    .text-t-emerald { color: var(--accent-emerald-text); }
+
+    .badge-crimson {
+      background-color: var(--accent-crimson-soft);
+      color: var(--accent-crimson-text);
+      border: 1px solid rgba(220, 38, 38, 0.28);
+    }
+
+    .badge-emerald {
+      background-color: var(--accent-emerald-soft);
+      color: var(--accent-emerald-text);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+    }
+
+    .badge-gold {
+      background-color: rgba(245, 158, 11, 0.14);
+      color: var(--accent-gold);
+      border: 1px solid rgba(245, 158, 11, 0.30);
+    }
+
+    .btn-gold {
+      background-color: var(--accent-gold);
+      color: var(--accent-gold-contrast);
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+    .btn-gold:hover {
+      background-color: var(--accent-gold-hover);
+    }
+
+    .verdict-banner {
+      background: linear-gradient(135deg, var(--accent-crimson-soft) 0%, var(--bg-surface) 52%, var(--bg-surface) 100%);
+      border-color: rgba(220, 38, 38, 0.32);
+    }
+
+    .diff-line-add {
+      background-color: var(--diff-add-bg);
+      color: var(--diff-add-text);
+    }
+
+    .diff-line-del {
+      background-color: var(--diff-del-bg);
+      color: var(--diff-del-text);
+    }
+
+    /* Smooth Scroll Reveal Animations */
+    .reveal-section {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1), transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity, transform;
+    }
+
+    .reveal-section.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-delay-1 { transition-delay: 70ms; }
+    .reveal-delay-2 { transition-delay: 140ms; }
+
+    /* 375px Mobile Preview Wrapper */
+    .preview-375 {
+      width: 375px;
+      max-width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+      border-left: 1px solid var(--accent-gold);
+      border-right: 1px solid var(--accent-gold);
+      background-color: var(--bg-canvas);
+      min-height: calc(100vh - 64px);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--slider-track);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      background: var(--accent-gold);
+      margin-top: -5px;
+      border: 2px solid var(--bg-surface);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-canvas); }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-amber-500/25 min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Top Scroll Progress Bar -->
+  <div class="fixed top-0 left-0 right-0 h-[2px] z-50 bg-transparent pointer-events-none">
+    <div id="scroll-progress-bar" class="h-full bg-gradient-to-r from-amber-500 via-amber-400 to-emerald-500 w-0 transition-[width] duration-75"></div>
+  </div>
+
+  <!-- Toast Host -->
+  <div id="toast-host" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP NAVIGATION HEADER                                                 -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 theme-header backdrop-blur-xl">
+    <div class="max-w-[1380px] mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Left: Vector Shield Crest + Brand -->
+      <button type="button" onclick="navigateToView('rootcause')" class="flex items-center gap-3 text-left min-w-0 group">
+        <svg viewBox="0 0 40 40" class="w-9 h-9 shrink-0 transition-transform duration-200 group-hover:scale-105" role="img" aria-label="Luminaria Civilization SMP Crest">
+          <defs>
+            <linearGradient id="crest-gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FBBF24" />
+              <stop offset="100%" stop-color="#D97706" />
+            </linearGradient>
+            <linearGradient id="crest-red" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#EF4444" />
+              <stop offset="100%" stop-color="#B91C1C" />
+            </linearGradient>
+          </defs>
+          <path d="M20 2 L35 8 V19 C35 28.5 28.5 35.2 20 38 C11.5 35.2 5 28.5 5 19 V8 L20 2 Z" fill="#131826" stroke="url(#crest-gold)" stroke-width="2" />
+          <path d="M11 22 L20 26 L29 22 V25.5 C29 30.2 25 33.4 20 35 C15 33.4 11 30.2 11 25.5 V22 Z" fill="url(#crest-red)" />
+          <path d="M15 11 H18.5 V18.5 H25 V21.5 H15 V11 Z" fill="#F8FAFC" />
+        </svg>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-sm sm:text-base tracking-tight text-t-primary truncate">Luminaria Analyzer</span>
+            <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold badge-crimson">
+              Civilization SMP
+            </span>
+          </div>
+          <p id="header-subtitle" class="text-[11px] text-t-secondary truncate">Paper 1.21.4 • 68 Players • #c1V8mP4x</p>
+        </div>
+      </button>
+
+      <!-- Right Controls: Scenario Selector, Import Trigger, Light/Dark Switcher, 375px/Full Toggle, Export -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative">
+          <select
+            id="profile-selector"
+            onchange="selectScenario(this.value)"
+            aria-label="Select Spark profile scenario"
+            class="appearance-none surface-pill rounded-[10px] pl-3 pr-7 py-1.5 text-xs font-medium outline-none max-w-[155px] sm:max-w-[225px] truncate"
+          >
+            <option value="siege">Civilization SMP — Peak Siege</option>
+            <option value="redstone">Technical Redstone — Storage Hall</option>
+            <option value="skyblock">Skyblock — Mob Farm Cluster</option>
+          </select>
+          <svg class="w-3.5 h-3.5 text-t-secondary pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+
+        <button
+          type="button"
+          onclick="openImportModal()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] surface-pill text-xs font-semibold"
+        >
+          <svg class="w-3.5 h-3.5 text-t-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v11m0 0l-4-4m4 4l4-4" />
+          </svg>
+          <span>Import Spark / Configs</span>
+        </button>
+
+        <!-- Persistent Light (White Mode) / Dark Mode Toggle -->
+        <button
+          type="button"
+          id="header-theme-btn"
+          onclick="toggleTheme()"
+          aria-label="Toggle Light and Dark Mode"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] surface-pill text-xs font-semibold"
+        >
+          <!-- Sun Icon (shown in Dark Mode to switch to Light) -->
+          <svg id="theme-icon-sun" class="w-3.5 h-3.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="4" />
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+          </svg>
+          <!-- Moon Icon (shown in Light Mode to switch to Dark) -->
+          <svg id="theme-icon-moon" class="w-3.5 h-3.5 text-slate-700 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+          <span id="header-theme-label">Light</span>
+        </button>
+
+        <div class="inline-flex items-center surface-inset rounded-[10px] p-0.5" role="group" aria-label="Viewport width audit">
+          <button type="button" onclick="setViewportPreview('375')" id="vp-btn-375" class="px-2 py-1 rounded-[8px] font-mono text-[11px] font-semibold transition">375px</button>
+          <button type="button" onclick="setViewportPreview('full')" id="vp-btn-full" class="px-2 py-1 rounded-[8px] font-mono text-[11px] font-semibold transition">Full</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-View Stage Navigation Ribbon -->
+    <nav aria-label="Analysis views" class="theme-nav-bar">
+      <div class="max-w-[1380px] mx-auto px-3 sm:px-6 flex items-center gap-1.5 overflow-x-auto py-2">
+        <button type="button" onclick="navigateToView('rootcause')" id="nav-tab-rootcause" class="nav-stage-btn px-3.5 py-1.5 rounded-[10px] text-xs font-semibold whitespace-nowrap transition flex items-center gap-2">
+          <span class="font-mono text-[11px] opacity-75">01</span>
+          <span>Root Cause &amp; Graphs</span>
+        </button>
+        <button type="button" onclick="navigateToView('plugins')" id="nav-tab-plugins" class="nav-stage-btn px-3.5 py-1.5 rounded-[10px] text-xs font-semibold whitespace-nowrap transition flex items-center gap-2">
+          <span class="font-mono text-[11px] opacity-75">02</span>
+          <span>Plugin Lag Breakdown</span>
+          <span id="nav-plugin-badge" class="px-1.5 py-0.2 rounded-full font-mono text-[10px] badge-crimson">6</span>
+        </button>
+        <button type="button" onclick="navigateToView('optimizations')" id="nav-tab-optimizations" class="nav-stage-btn px-3.5 py-1.5 rounded-[10px] text-xs font-semibold whitespace-nowrap transition flex items-center gap-2">
+          <span class="font-mono text-[11px] opacity-75">03</span>
+          <span>Optimizations &amp; Fixes</span>
+          <span id="nav-savings-badge" class="px-1.5 py-0.2 rounded-full font-mono text-[10px] badge-emerald">-28.4ms</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- VIEWPORT WRAPPER (SUPPORTS 375PX MOBILE AUDIT OR FULL WIDTH)          -->
+  <!-- ===================================================================== -->
+  <div id="viewport-wrapper" class="flex-1 w-full transition-all duration-200">
+
+    <!-- Imported Profile / Config Notification Banner -->
+    <div id="active-import-banner" class="hidden max-w-[1380px] mx-auto px-3 sm:px-6 pt-6">
+      <div class="surface-card px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs border-emerald-500/40">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+          <span id="active-import-text" class="text-t-primary font-medium truncate">Custom Spark profile loaded</span>
+        </div>
+        <button type="button" onclick="openImportModal()" class="text-t-gold font-semibold text-xs shrink-0 hover:underline">
+          Manage Imports
+        </button>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 01: ROOT CAUSE & GRAPHS (ZERO CIRCULAR/DONUT GRAPHS)           -->
+    <!-- =================================================================== -->
+    <div id="view-rootcause" class="view-page max-w-[1380px] mx-auto px-3 sm:px-6 py-8 sm:py-12 space-y-10 sm:space-y-14">
+
+      <!-- Primary Lag Verdict Banner -->
+      <section class="reveal-section surface-card verdict-banner p-5 sm:p-8 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+          <div class="space-y-3 max-w-3xl">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold badge-crimson">
+                <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                PRIMARY LAG VERDICT
+              </span>
+              <span id="verdict-capture-meta" class="font-mono text-xs text-t-secondary">Paper 1.21.4 • 68 Players • 15.1 TPS</span>
+            </div>
+
+            <h1 id="verdict-headline" class="text-xl sm:text-3xl font-extrabold tracking-tight text-t-primary leading-snug">
+              Tick Overload Caused by Villager AI Scans &amp; TownyAdvanced Claim Checks
+            </h1>
+
+            <p id="verdict-explanation" class="text-xs sm:text-sm text-t-secondary leading-relaxed">
+              Your main server thread averages 66.4ms per tick (+16.4ms over the 50.0ms 20-TPS budget). 340 enclosed citadel villagers scanning for workstations alongside synchronous Towny claim lookups and MythicMobs siege skills are saturating the main tick loop.
+            </p>
+          </div>
+
+          <!-- Compact Verdict Metric Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 shrink-0 lg:w-64">
+            <div class="surface-inset p-3.5">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-t-secondary">Captured Tick Cost</div>
+              <div class="flex items-baseline justify-between mt-1 tabular-nums">
+                <span id="verdict-mspt-now" class="font-mono text-xl sm:text-2xl font-bold text-t-crimson">66.4ms</span>
+                <span id="verdict-tps-now" class="font-mono text-xs text-t-secondary">15.1 TPS</span>
+              </div>
+            </div>
+
+            <div class="surface-inset p-3.5 border-emerald-500/35">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-t-emerald">Recoverable MSPT</div>
+              <div class="flex items-baseline justify-between mt-1 tabular-nums">
+                <span id="verdict-recoverable" class="font-mono text-xl sm:text-2xl font-bold text-t-emerald">-28.4ms</span>
+                <span id="verdict-mspt-after" class="font-mono text-xs text-t-emerald">→ 38.0ms</span>
+              </div>
+            </div>
+
+            <div class="surface-inset p-3.5">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-t-secondary">#1 Lagging Subsystem</div>
+              <div id="verdict-top-culprit" class="font-mono text-xs sm:text-sm font-bold text-t-gold mt-1 truncate">
+                Villager AI &amp; Towny (63.4%)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4-Metric KPI Strip -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+          <div class="surface-inset p-3">
+            <div class="text-[11px] font-semibold text-t-muted">Avg MSPT</div>
+            <div id="kpi-avg-mspt" class="font-mono text-sm sm:text-base font-bold text-t-primary mt-0.5 tabular-nums">66.4ms</div>
+          </div>
+          <div class="surface-inset p-3">
+            <div class="text-[11px] font-semibold text-t-muted">TPS (1m)</div>
+            <div id="kpi-tps-1m" class="font-mono text-sm sm:text-base font-bold text-t-crimson mt-0.5 tabular-nums">15.1 TPS</div>
+          </div>
+          <div class="surface-inset p-3">
+            <div class="text-[11px] font-semibold text-t-muted">Heap / GC Pause</div>
+            <div id="kpi-heap-gc" class="font-mono text-sm sm:text-base font-bold text-t-primary mt-0.5 tabular-nums truncate">11.4 / 16 GB • 154ms</div>
+          </div>
+          <div class="surface-inset p-3">
+            <div class="text-[11px] font-semibold text-t-muted">Projected MSPT</div>
+            <div id="kpi-proj-mspt" class="font-mono text-sm sm:text-base font-bold text-t-emerald mt-0.5 tabular-nums">38.0ms (20.0 TPS)</div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t hairline-border flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 text-xs text-t-secondary">
+            <span class="font-mono text-t-gold font-semibold">Telemetry Summary:</span>
+            <span id="verdict-heap-gc" class="tabular-nums">11.4 / 16.0 GB • G1GC max pause 154ms</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="navigateToView('plugins')" class="px-4 py-2 rounded-[10px] surface-pill text-xs font-semibold">
+              Explain Plugin Lag →
+            </button>
+            <button type="button" onclick="navigateToView('optimizations')" class="px-4 py-2 rounded-[10px] btn-gold text-xs font-bold">
+              Apply Recommended Fixes →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GRAPH 01: Interactive Horizontal Tick Budget Waterfall & Flame Chart -->
+      <section class="reveal-section reveal-delay-1 surface-card p-5 sm:p-8 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2.5">
+              <span class="font-mono text-xs font-bold text-t-gold">GRAPH 01</span>
+              <h2 class="text-base sm:text-xl font-bold text-t-primary">Tick Budget Waterfall &amp; Flame Chart</h2>
+            </div>
+            <p class="text-xs sm:text-sm text-t-secondary">
+              Tap or hover any subsystem block to inspect its exact millisecond cost against the 50.0ms (20 TPS) server budget.
+            </p>
+          </div>
+
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-[10px] surface-inset font-mono text-xs">
+            <span class="w-2 h-2 rounded-full bg-red-500"></span>
+            <span class="text-t-secondary">20 TPS Ceiling:</span>
+            <strong class="text-t-primary">50.0ms</strong>
+          </div>
+        </div>
+
+        <!-- Waterfall Bars Container -->
+        <div class="surface-inset p-4 sm:p-6 space-y-6">
+          <!-- Row 1: Captured Tick Waterfall -->
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-t-primary">Captured Server Tick Allocation</span>
+              <span id="wf-captured-total" class="font-mono font-bold text-t-crimson tabular-nums">66.4ms (+16.4ms over budget)</span>
+            </div>
+
+            <div class="relative pt-5">
+              <!-- 50ms Budget Vertical Marker -->
+              <div id="wf-marker-50" class="absolute top-0 bottom-0 border-l-2 border-dashed border-red-500 z-20 pointer-events-none" style="left: 62.5%;">
+                <span class="absolute -top-0.5 left-1.5 font-mono text-[10px] font-bold text-t-crimson whitespace-nowrap">50.0ms LIMIT</span>
+              </div>
+
+              <div id="wf-captured-bar" class="w-full h-11 rounded-[10px] surface-card overflow-hidden flex gap-[2px] p-1"></div>
+            </div>
+          </div>
+
+          <!-- Row 2: Projected After Optimization Waterfall -->
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-t-emerald">Projected After Active Optimizations</span>
+              <span id="wf-projected-total" class="font-mono font-bold text-t-emerald tabular-nums">38.0ms (12.0ms headroom • 20.0 TPS)</span>
+            </div>
+
+            <div id="wf-projected-bar" class="w-full h-9 rounded-[10px] surface-card border-emerald-500/35 overflow-hidden flex gap-[2px] p-1"></div>
+          </div>
+
+          <!-- Interactive Selected Segment Inspector & Flame Rows -->
+          <div class="pt-4 border-t hairline-border grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div id="wf-inspector-card" class="lg:col-span-5 rounded-[10px] surface-card p-4 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span id="wf-sel-name" class="text-xs sm:text-sm font-bold text-t-primary truncate">Entities &amp; Villager AI</span>
+                <span id="wf-sel-ms" class="font-mono text-xs font-bold text-t-gold tabular-nums shrink-0">29.2ms (44%)</span>
+              </div>
+              <p id="wf-sel-desc" class="text-xs text-t-secondary leading-relaxed">
+                Villager workstation POI scans, entity pathfinding, and mob collision checks on the main thread.
+              </p>
+              <div id="wf-sel-method" class="font-mono text-[11px] text-t-primary surface-inset px-2.5 py-1.5 rounded-lg truncate">
+                ServerLevel.tickEntities() → Villager.customServerAiStep()
+              </div>
+            </div>
+
+            <div id="wf-legend-pills" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GRAPH 02: Interactive 40-Interval Tick Latency Spike Bar Chart -->
+      <section class="reveal-section reveal-delay-2 surface-card p-5 sm:p-8 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2.5">
+              <span class="font-mono text-xs font-bold text-t-gold">GRAPH 02</span>
+              <h2 class="text-base sm:text-xl font-bold text-t-primary">Tick Latency Spike Bar Chart (40 Intervals)</h2>
+            </div>
+            <p class="text-xs sm:text-sm text-t-secondary">
+              Highlights individual lag spikes crossing the 50.0ms threshold. Hover or tap any bar to inspect the spike cause.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="inline-flex items-center gap-1.5 text-t-crimson">
+              <span class="w-2.5 h-2.5 rounded-xs bg-red-500 inline-block"></span>
+              <span>Lag Spike (&gt;50ms)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-t-gold">
+              <span class="w-2.5 h-2.5 rounded-xs bg-amber-500 inline-block"></span>
+              <span>Elevated (42–50ms)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-t-emerald">
+              <span class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></span>
+              <span>Healthy (&lt;42ms)</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="surface-inset p-4 sm:p-6 space-y-4">
+          <!-- Live Bar Inspector Strip -->
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg surface-card font-mono text-xs">
+            <span id="bar-hover-title" class="text-t-secondary">Interval #14 (-46s) • Towny &amp; Villager AI Spike</span>
+            <div class="flex items-center gap-3 tabular-nums">
+              <span id="bar-hover-raw" class="text-t-crimson font-bold">Captured: 84.0ms</span>
+              <span id="bar-hover-proj" class="text-t-emerald font-bold">After Fix: 48.1ms</span>
+            </div>
+          </div>
+
+          <!-- Responsive Bar Chart SVG -->
+          <div class="w-full overflow-hidden">
+            <svg id="spike-bar-svg" viewBox="0 0 840 230" class="w-full h-48 sm:h-60 overflow-visible select-none" role="img" aria-label="40-interval tick latency spike bar chart"></svg>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 02: PLUGIN LAG BREAKDOWN (DETAILED PLUGIN DIAGNOSTIC CARDS)    -->
+    <!-- =================================================================== -->
+    <div id="view-plugins" class="view-page hidden max-w-[1380px] mx-auto px-3 sm:px-6 py-8 sm:py-12 space-y-10 sm:space-y-12">
+
+      <section class="reveal-section flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="space-y-2 max-w-2xl">
+          <span class="font-mono text-xs font-bold text-t-gold">VIEW 02 • PLUGIN DIAGNOSTICS</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-t-primary">Plugin-by-Plugin Lag Breakdown</h1>
+          <p class="text-xs sm:text-sm text-t-secondary leading-relaxed">
+            Every active plugin ranked by main-thread CPU impact, showing the exact hot method call, why it lags your server, and how to fix it.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 sm:flex-initial">
+            <input
+              id="plugin-search-input"
+              type="text"
+              placeholder="Search plugins..."
+              oninput="renderPluginsView()"
+              class="w-full sm:w-52 px-3 py-2 surface-inset text-xs text-t-primary placeholder-slate-400 outline-none focus:border-amber-500"
+            />
+          </div>
+          <button type="button" onclick="navigateToView('optimizations')" class="px-4 py-2 rounded-[10px] btn-gold text-xs font-bold shrink-0">
+            Configure All Patches →
+          </button>
+        </div>
+      </section>
+
+      <!-- Plugin Diagnostic Cards Grid -->
+      <div id="plugin-cards-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6"></div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 03: OPTIMIZATIONS & FIXES (GUARDRAILS + CHECKLIST + YAML DIFF) -->
+    <!-- =================================================================== -->
+    <div id="view-optimizations" class="view-page hidden max-w-[1380px] mx-auto px-3 sm:px-6 py-8 sm:py-12 space-y-10 sm:space-y-12">
+
+      <section class="reveal-section flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="space-y-2 max-w-2xl">
+          <span class="font-mono text-xs font-bold text-t-gold">VIEW 03 • ACTIONABLE OPTIMIZATIONS</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-t-primary">Gamemode Guardrails &amp; Live Config Diffs</h1>
+          <p class="text-xs sm:text-sm text-t-secondary leading-relaxed">
+            Choose your server archetype to lock sensitive mechanics, toggle optimization fixes, and inspect live diffs across 5 configuration files.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="scrollToJvmReviewer()" class="px-3.5 py-2 rounded-[10px] surface-pill text-xs font-semibold">
+            JVM Flags ↓
+          </button>
+          <button type="button" onclick="applyAllSafeRules()" class="px-3.5 py-2 rounded-[10px] surface-pill text-xs font-semibold">
+            Enable All Safe
+          </button>
+          <button type="button" onclick="resetTunerDefaults()" class="px-3.5 py-2 rounded-[10px] surface-inset text-xs font-medium text-t-secondary hover:text-t-primary transition">
+            Reset
+          </button>
+        </div>
+      </section>
+
+      <!-- Gamemode Guardrail Selector -->
+      <section class="reveal-section surface-card p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-t-secondary">Gamemode Safety Guardrail</span>
+          <span id="tuner-savings-summary" class="font-mono text-xs font-bold text-t-emerald tabular-nums">Projected: 38.0ms (-28.4ms saved)</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Server gamemode guardrail">
+          <button type="button" onclick="setGamemode('civ_smp')" id="gm-pill-civ_smp" class="px-3.5 py-1.5 rounded-[10px] text-xs font-semibold border transition">Civilization SMP</button>
+          <button type="button" onclick="setGamemode('survival')" id="gm-pill-survival" class="px-3.5 py-1.5 rounded-[10px] text-xs font-semibold border transition">Survival SMP</button>
+          <button type="button" onclick="setGamemode('redstone')" id="gm-pill-redstone" class="px-3.5 py-1.5 rounded-[10px] text-xs font-semibold border transition">Technical / Redstone</button>
+          <button type="button" onclick="setGamemode('skyblock')" id="gm-pill-skyblock" class="px-3.5 py-1.5 rounded-[10px] text-xs font-semibold border transition">Skyblock</button>
+          <button type="button" onclick="setGamemode('minigames')" id="gm-pill-minigames" class="px-3.5 py-1.5 rounded-[10px] text-xs font-semibold border transition">Minigames / Hub</button>
+        </div>
+
+        <div class="surface-inset px-4 py-3 flex items-start gap-3 text-xs text-t-secondary">
+          <span id="gamemode-dot" class="w-2 h-2 rounded-full bg-amber-500 mt-1.5 shrink-0"></span>
+          <p id="gamemode-description" class="leading-relaxed"></p>
+        </div>
+      </section>
+
+      <!-- Split Workspace: Optimization Action Checklist (5 Cols) + 5-File Live YAML Diff Editor (7 Cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left 5 Cols: Optimization Action Checklist & Numeric Sliders -->
+        <section class="lg:col-span-5 reveal-section surface-card p-5 sm:p-6 space-y-5">
+          <div class="space-y-1">
+            <h2 class="text-base font-bold text-t-primary">Optimization Action Checklist</h2>
+            <p class="text-xs text-t-secondary">Each toggle updates the YAML diff and projected MSPT in real time</p>
+          </div>
+
+          <div id="tuner-rules-list" class="space-y-2.5"></div>
+
+          <!-- Distance & Spawn Cap Sliders -->
+          <div class="surface-inset p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-t-primary">World Distance &amp; Mob Caps</span>
+              <span class="font-mono text-[11px] text-t-muted">server.properties &amp; bukkit.yml</span>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between font-mono text-[11px]">
+                  <label for="slider-sim" class="text-t-secondary">simulation-distance</label>
+                  <span id="val-sim" class="text-t-gold font-bold tabular-nums">6</span>
+                </div>
+                <input id="slider-sim" type="range" min="3" max="16" value="6" oninput="updateNumericSetting('simDist', this.value)" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between font-mono text-[11px]">
+                  <label for="slider-view" class="text-t-secondary">view-distance</label>
+                  <span id="val-view" class="text-t-gold font-bold tabular-nums">10</span>
+                </div>
+                <input id="slider-view" type="range" min="4" max="24" value="10" oninput="updateNumericSetting('viewDist', this.value)" class="w-full" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between font-mono text-[11px]">
+                  <label for="slider-monsters" class="text-t-secondary">monsters spawn-limit</label>
+                  <span id="val-monsters" class="text-t-gold font-bold tabular-nums">48</span>
+                </div>
+                <input id="slider-monsters" type="range" min="0" max="100" step="2" value="48" oninput="updateNumericSetting('monsterCap', this.value)" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right 7 Cols: 5-File Live YAML Diff Editor -->
+        <section id="yaml-editor-panel" class="lg:col-span-7 reveal-section reveal-delay-1 surface-card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+              <button type="button" onclick="setYamlFile('paper-world-defaults.yml')" data-file="paper-world-defaults.yml" class="ftab px-2.5 py-1.5 rounded-lg font-semibold transition">paper-world-defaults.yml</button>
+              <button type="button" onclick="setYamlFile('spigot.yml')" data-file="spigot.yml" class="ftab px-2.5 py-1.5 rounded-lg font-semibold transition">spigot.yml</button>
+              <button type="button" onclick="setYamlFile('bukkit.yml')" data-file="bukkit.yml" class="ftab px-2.5 py-1.5 rounded-lg font-semibold transition">bukkit.yml</button>
+              <button type="button" onclick="setYamlFile('purpur.yml')" data-file="purpur.yml" class="ftab px-2.5 py-1.5 rounded-lg font-semibold transition">purpur.yml</button>
+              <button type="button" onclick="setYamlFile('server.properties')" data-file="server.properties" class="ftab px-2.5 py-1.5 rounded-lg font-semibold transition">server.properties</button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <div class="inline-flex items-center surface-inset rounded-lg p-0.5 text-[11px] font-semibold">
+                <button type="button" onclick="setDiffMode('unified')" id="dmode-unified" class="px-2.5 py-1 rounded-md transition">Unified</button>
+                <button type="button" onclick="setDiffMode('split')" id="dmode-split" class="px-2.5 py-1 rounded-md transition">Side-by-Side</button>
+              </div>
+              <button type="button" onclick="copyCurrentFile()" class="px-3 py-1.5 rounded-lg btn-gold text-[11px] font-bold">
+                Copy Patched File
+              </button>
+            </div>
+          </div>
+
+          <div class="surface-inset overflow-hidden">
+            <div class="px-4 py-2.5 surface-card rounded-none border-x-0 border-t-0 flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="diff-filepath" class="text-t-primary font-semibold truncate">config/paper-world-defaults.yml</span>
+                <span id="diff-baseline-tag" class="px-2 py-0.5 rounded surface-inset text-[10px] text-t-secondary shrink-0">Default Baseline</span>
+              </div>
+              <span id="diff-stats-pill" class="text-t-emerald font-bold tabular-nums shrink-0">+5 / -5</span>
+            </div>
+            <div id="diff-viewer-content" class="p-4 font-mono text-xs leading-relaxed overflow-x-auto max-h-[480px] overflow-y-auto"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- JVM & Startup Flags Reviewer -->
+      <section id="jvm-flags-reviewer" class="reveal-section surface-card p-5 sm:p-6 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b hairline-border pb-4">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-xs font-bold text-t-gold">JVM &amp; GC AUDIT</span>
+              <span id="jvm-overall-badge" class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold badge-crimson">2 ISSUES DETECTED</span>
+            </div>
+            <h2 class="text-base sm:text-xl font-bold text-t-primary">Startup Flags &amp; Garbage Collector Reviewer</h2>
+            <p class="text-xs text-t-secondary">
+              Inspects JVM flags captured from Spark or pasted below to eliminate stop-the-world GC pauses and heap resizing spikes.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="loadJvmPreset('unoptimized')" class="px-3 py-1.5 rounded-lg surface-inset text-[11px] font-semibold text-t-secondary hover:text-t-primary transition">
+              Load Unoptimized Flags
+            </button>
+            <button type="button" onclick="loadJvmPreset('aikar')" class="px-3 py-1.5 rounded-lg surface-inset text-[11px] font-semibold text-t-secondary hover:text-t-primary transition">
+              Load Aikar G1GC
+            </button>
+            <button type="button" onclick="loadJvmPreset('zgc')" class="px-3 py-1.5 rounded-lg surface-inset text-[11px] font-semibold text-t-secondary hover:text-t-primary transition">
+              Load Gen ZGC Java 21
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left 5 Cols: Environment Controls + Startup Command Input -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <label for="jvm-java-select" class="block text-[11px] font-semibold text-t-secondary">Java Runtime</label>
+                <div class="relative">
+                  <select
+                    id="jvm-java-select"
+                    onchange="updateJvmEnv('javaVersion', this.value)"
+                    class="w-full appearance-none surface-inset pl-3 pr-7 py-2 text-xs font-mono font-semibold text-t-primary outline-none focus:border-amber-500"
+                  >
+                    <option value="17">Java 17 (LTS)</option>
+                    <option value="21" selected>Java 21 (LTS)</option>
+                    <option value="23">Java 23+</option>
+                  </select>
+                  <svg class="w-3.5 h-3.5 text-t-secondary pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <label for="jvm-ram-select" class="block text-[11px] font-semibold text-t-secondary">Container / Host RAM</label>
+                <div class="relative">
+                  <select
+                    id="jvm-ram-select"
+                    onchange="updateJvmEnv('hostRamGb', Number(this.value))"
+                    class="w-full appearance-none surface-inset pl-3 pr-7 py-2 text-xs font-mono font-semibold text-t-primary outline-none focus:border-amber-500"
+                  >
+                    <option value="8">8 GB RAM</option>
+                    <option value="12">12 GB RAM</option>
+                    <option value="16" selected>16 GB RAM</option>
+                    <option value="24">24 GB RAM</option>
+                    <option value="32">32 GB RAM</option>
+                  </select>
+                  <svg class="w-3.5 h-3.5 text-t-secondary pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="jvm-flags-input" class="text-xs font-bold text-t-primary">Current Startup Command / JVM Flags</label>
+                <span id="jvm-parsed-summary" class="font-mono text-[11px] text-t-secondary tabular-nums">Xms 4G • Xmx 16G</span>
+              </div>
+              <textarea
+                id="jvm-flags-input"
+                rows="5"
+                spellcheck="false"
+                oninput="analyzeJvmInput(false)"
+                placeholder="java -Xms4G -Xmx16G -XX:+UseG1GC -jar paper.jar --nogui"
+                class="w-full p-3 surface-inset font-mono text-xs text-t-primary placeholder-slate-400 outline-none focus:border-amber-500 leading-relaxed resize-y"
+              ></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="jvm-telemetry-note" class="font-mono text-[11px] text-t-muted truncate">Captured: G1GC max pause 154ms</span>
+              <button
+                type="button"
+                onclick="analyzeJvmInput(true)"
+                class="px-4 py-2 rounded-[10px] btn-gold text-xs font-bold shrink-0"
+              >
+                Analyze Flags
+              </button>
+            </div>
+          </div>
+
+          <!-- Right 7 Cols: Flag Diagnostic Findings + Recommended Startup Generator -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="space-y-2.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-t-secondary">Startup Flag Diagnostics</div>
+              <div id="jvm-diagnostics-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Recommended Startup Command Generator -->
+            <div class="surface-inset p-4 space-y-3 border-emerald-500/35">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="space-y-0.5">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono text-[11px] font-bold text-t-emerald">RECOMMENDED COMMAND</span>
+                    <span id="jvm-rec-heap-pill" class="px-2 py-0.5 rounded font-mono text-[10px] badge-emerald tabular-nums">-Xms14G -Xmx14G</span>
+                  </div>
+                  <p id="jvm-rec-rationale" class="text-[11px] text-t-secondary">
+                    Leaves 2 GB off-heap headroom for Linux kernel &amp; Netty buffers.
+                  </p>
+                </div>
+
+                <div class="inline-flex items-center surface-card rounded-lg p-0.5 text-[11px] font-semibold" role="group" aria-label="Recommended garbage collector">
+                  <button type="button" onclick="setRecommendedCollector('zgc')" id="jvm-col-zgc" class="px-2.5 py-1 rounded-md transition">Generational ZGC</button>
+                  <button type="button" onclick="setRecommendedCollector('aikar')" id="jvm-col-aikar" class="px-2.5 py-1 rounded-md transition">Aikar's G1GC</button>
+                </div>
+              </div>
+
+              <pre id="jvm-recommended-cmd" class="p-3 rounded-lg surface-card font-mono text-xs text-t-emerald whitespace-pre-wrap break-all leading-relaxed"></pre>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onclick="applyRecommendedToReviewer()" class="px-3 py-1.5 rounded-lg surface-pill text-[11px] font-semibold">
+                  Test Recommended Flags Above
+                </button>
+                <button type="button" onclick="copyRecommendedStartup()" class="px-3.5 py-1.5 rounded-lg btn-gold text-xs font-bold">
+                  Copy Startup Flags
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Clean Minimal Footer -->
+    <footer class="max-w-[1380px] mx-auto px-3 sm:px-6 py-8 border-t hairline-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-t-muted">
+      <div>Luminaria Analyzer • Civilization SMP Performance Diagnostics</div>
+      <div class="flex items-center gap-4">
+        <span>Client-Side Spark Protobuf &amp; Gzip Engine</span>
+        <button type="button" onclick="copyText('kavishxyz', 'Copied Discord handle: kavishxyz')" class="text-t-secondary hover:text-t-gold transition">
+          Discord: kavishxyz
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- IMPORT DATA MODAL                                                     -->
+  <!-- ===================================================================== -->
+  <div id="import-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs p-0 sm:p-4">
+    <div class="surface-card w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto">
+      <div class="px-5 py-4 border-b hairline-border flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-t-primary">Import Spark Telemetry &amp; Server Configs</h3>
+          <p class="text-xs text-t-secondary">Decode binary Spark files, fetch spark.lucko.me links, or load existing server configs</p>
+        </div>
+        <button type="button" onclick="closeImportModal()" aria-label="Close import modal" class="p-1.5 rounded-lg surface-pill">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <!-- 1. Spark Archive Drag & Drop + Sample Generator -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-t-primary">1. Upload Spark Archive (.sparkprofile, .sparkhealth, .sparkheap, .json)</span>
+            <button type="button" onclick="generateAndDownloadSampleSpark()" class="text-xs font-semibold text-t-gold hover:underline">
+              Generate Sample .sparkprofile
+            </button>
+          </div>
+
+          <div
+            id="spark-drop-area"
+            ondragover="handleDragOver(event, 'spark-drop-area')"
+            ondragleave="handleDragLeave(event, 'spark-drop-area')"
+            ondrop="handleSparkFileDrop(event)"
+            onclick="document.getElementById('spark-file-input').click()"
+            role="button"
+            tabindex="0"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('spark-file-input').click();}"
+            class="surface-inset hover:border-amber-500 cursor-pointer p-5 text-center space-y-2 transition"
+          >
+            <div class="w-10 h-10 rounded-full badge-gold mx-auto flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <div id="spark-drop-title" class="text-xs font-semibold text-t-primary">
+              Drop your Spark file here, or <span class="text-t-gold underline">browse files</span>
+            </div>
+            <p class="text-[11px] text-t-secondary">
+              Client-side Gzip DecompressionStream + Protobuf wire decoder (zero server upload)
+            </p>
+            <input type="file" id="spark-file-input" accept=".sparkprofile,.sparkhealth,.sparkheap,.json,.gz,application/json,application/octet-stream" class="hidden" onchange="handleSparkFileSelect(event)" />
+          </div>
+        </div>
+
+        <!-- 2. Live spark.lucko.me URL Fetcher -->
+        <div class="space-y-2">
+          <label for="spark-url-field" class="block text-xs font-bold text-t-primary">2. Fetch Live spark.lucko.me Link</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              id="spark-url-field"
+              type="text"
+              value="https://spark.lucko.me/c1V8mP4x"
+              placeholder="https://spark.lucko.me/abc12345"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();fetchLiveSparkUrl();}"
+              class="flex-1 px-3 py-2 surface-inset font-mono text-xs text-t-primary placeholder-slate-400 outline-none focus:border-amber-500 min-w-0"
+            />
+            <button type="button" onclick="fetchLiveSparkUrl()" id="spark-fetch-btn" class="px-4 py-2 rounded-[10px] btn-gold text-xs font-bold shrink-0">
+              Fetch &amp; Analyze
+            </button>
+          </div>
+          <div id="spark-fetch-feedback" class="hidden px-3 py-2 rounded-lg surface-inset font-mono text-[11px] text-t-secondary"></div>
+        </div>
+
+        <!-- 3. Existing Server Config Uploader -->
+        <div class="pt-3 border-t hairline-border space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-t-primary">3. Upload Existing Server Configs (Optional)</span>
+            <button type="button" id="reset-configs-btn" onclick="clearUserConfigs()" class="hidden text-xs font-semibold text-t-crimson hover:underline">
+              Clear Loaded Configs
+            </button>
+          </div>
+
+          <div
+            id="cfg-drop-area"
+            ondragover="handleDragOver(event, 'cfg-drop-area')"
+            ondragleave="handleDragLeave(event, 'cfg-drop-area')"
+            ondrop="handleConfigFileDrop(event)"
+            onclick="document.getElementById('cfg-file-input').click()"
+            role="button"
+            tabindex="0"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('cfg-file-input').click();}"
+            class="surface-inset hover:border-emerald-500 cursor-pointer p-3.5 flex items-center justify-between gap-3 transition"
+          >
+            <div class="min-w-0">
+              <div id="cfg-drop-title" class="text-xs font-semibold text-t-primary truncate">
+                Drop paper-world-defaults.yml, spigot.yml, bukkit.yml, purpur.yml, server.properties, or .zip
+              </div>
+              <p class="text-[11px] text-t-secondary">Live YAML diffs will compare against your actual current settings</p>
+            </div>
+            <span class="px-3 py-1.5 rounded-lg surface-pill text-xs font-semibold text-t-emerald shrink-0">
+              Select Files
+            </span>
+            <input type="file" id="cfg-file-input" multiple accept=".yml,.yaml,.properties,.zip" class="hidden" onchange="handleConfigFileSelect(event)" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // THEME ENGINE (PERSISTENT WHITE MODE & DARK MODE)
+    // =========================================================================
+    function getActiveTheme() {
+      return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    }
+
+    function setTheme(theme, notify = true) {
+      const normalized = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', normalized);
+      try {
+        localStorage.setItem('luminaria_theme', normalized);
+      } catch (_) {}
+
+      syncThemeControls();
+      renderAll();
+      if (notify) {
+        showToast(normalized === 'light' ? 'Switched to White Mode (Light)' : 'Switched to Dark Mode');
+      }
+    }
+
+    function toggleTheme() {
+      setTheme(getActiveTheme() === 'dark' ? 'light' : 'dark', true);
+    }
+
+    function syncThemeControls() {
+      const isLight = getActiveTheme() === 'light';
+      const sunIcon = document.getElementById('theme-icon-sun');
+      const moonIcon = document.getElementById('theme-icon-moon');
+      const label = document.getElementById('header-theme-label');
+
+      if (sunIcon && moonIcon && label) {
+        sunIcon.classList.toggle('hidden', isLight);
+        moonIcon.classList.toggle('hidden', !isLight);
+        label.textContent = isLight ? 'Dark' : 'Light';
+      }
+    }
+
+    // =========================================================================
+    // DATA MODELS: BUILT-IN SCENARIOS & GAMEMODE GUARDRAILS
+    // =========================================================================
+    const SCENARIOS = {
+      siege: {
+        id: 'c1V8mP4x',
+        label: 'Civilization SMP — Peak Siege',
+        subtitle: 'Paper 1.21.4 • 68 Players • #c1V8mP4x',
+        mspt: 66.4,
+        tps1m: 15.1,
+        heapUsedGb: 11.4,
+        heapMaxGb: 16.0,
+        gcPause: '154ms',
+        gcType: 'G1GC',
+        javaVersion: '21',
+        hostRamGb: 16,
+        jvmFlags: 'java -Xms4G -Xmx16G -XX:+UseG1GC -jar paper-1.21.4.jar --nogui',
+        verdictHeadline: 'Tick Overload Caused by Villager AI Scans & TownyAdvanced Claim Checks',
+        verdictExplanation: 'Your main server thread averages 66.4ms per tick (+16.4ms over the 50.0ms 20-TPS budget). 340 enclosed citadel villagers scanning for workstations alongside synchronous Towny claim lookups and MythicMobs siege skills are saturating the main tick loop.',
+        topCulprit: 'Villager AI & Towny (63.4%)',
+        waterfall: [
+          {
+            name: 'Entities & Villager AI',
+            ms: 29.2,
+            pct: 44,
+            color: 'bg-red-500',
+            textCls: 'text-t-crimson',
+            method: 'ServerLevel.tickEntities() → Villager.customServerAiStep()',
+            desc: '340 enclosed trading-hall villagers executing AcquirePoi pathfinding and siege entity collisions every tick.'
+          },
+          {
+            name: 'Plugins (Towny & MythicMobs)',
+            ms: 14.6,
+            pct: 22,
+            color: 'bg-amber-500',
+            textCls: 'text-t-gold',
+            method: 'TownyPlayerListener.onPlayerMove() & MythicMobs.tick()',
+            desc: 'Chunk claim border checks during siege movement and custom boss skill timers running synchronously.'
+          },
+          {
+            name: 'Hoppers & Block Entities',
+            ms: 11.9,
+            pct: 18,
+            color: 'bg-orange-500',
+            textCls: 'text-t-gold',
+            method: 'HopperBlockEntity.pushItemsTick() → tryMoveItems()',
+            desc: 'Faction treasury hopper sorters firing InventoryMoveItemEvent into full destination chests.'
+          },
+          {
+            name: 'Chunks & Spawns',
+            ms: 6.7,
+            pct: 10,
+            color: 'bg-emerald-500',
+            textCls: 'text-t-emerald',
+            method: 'NaturalSpawner.spawnForChunk()',
+            desc: 'Hostile mob spawn cycles and active chunk ticking across 4,120 loaded chunks.'
+          },
+          {
+            name: 'Netty I/O & GC',
+            ms: 4.0,
+            pct: 6,
+            color: 'bg-sky-500',
+            textCls: 'text-sky-500',
+            method: 'Netty Epoll Server IO & G1GC Young Pause',
+            desc: 'Packet compression and young-generation garbage collection overhead.'
+          }
+        ],
+        ticks40: [
+          { ms: 38, cause: 'Healthy tick window' }, { ms: 41, cause: 'Healthy tick window' }, { ms: 45, cause: 'Elevated entity AI' },
+          { ms: 54, cause: 'Towny border lookup burst' }, { ms: 68, cause: 'Citadel villager POI scan' }, { ms: 76, cause: 'Siege MythicMobs + Villager spike' },
+          { ms: 63, cause: 'Treasury hopper polling' }, { ms: 51, cause: 'Elevated entity collision' }, { ms: 44, cause: 'Healthy tick window' },
+          { ms: 40, cause: 'Healthy tick window' }, { ms: 47, cause: 'Elevated entity AI' }, { ms: 61, cause: 'Towny claim cache miss' },
+          { ms: 79, cause: 'Villager POI + G1GC pause' }, { ms: 84, cause: 'Peak siege entity & skill spike' }, { ms: 71, cause: 'Villager pathfinding burst' },
+          { ms: 58, cause: 'Treasury hopper polling' }, { ms: 46, cause: 'Elevated chunk save' }, { ms: 42, cause: 'Healthy tick window' },
+          { ms: 49, cause: 'Elevated entity AI' }, { ms: 66, cause: 'Citadel villager POI scan' }, { ms: 74, cause: 'MythicMobs skill aura' },
+          { ms: 62, cause: 'Treasury hopper polling' }, { ms: 52, cause: 'Elevated combat tag checks' }, { ms: 43, cause: 'Healthy tick window' },
+          { ms: 39, cause: 'Healthy tick window' }, { ms: 48, cause: 'Elevated entity AI' }, { ms: 64, cause: 'Towny border lookup burst' },
+          { ms: 78, cause: 'Villager POI scan burst' }, { ms: 81, cause: 'Peak siege entity collision' }, { ms: 67, cause: 'Treasury hopper polling' },
+          { ms: 55, cause: 'CoreProtect SQL queue flush' }, { ms: 45, cause: 'Elevated entity AI' }, { ms: 41, cause: 'Healthy tick window' },
+          { ms: 51, cause: 'Elevated hopper polling' }, { ms: 65, cause: 'Citadel villager POI scan' }, { ms: 73, cause: 'MythicMobs skill aura' },
+          { ms: 60, cause: 'Treasury hopper polling' }, { ms: 49, cause: 'Elevated entity AI' }, { ms: 44, cause: 'Healthy tick window' },
+          { ms: 47, cause: 'Elevated entity AI' }
+        ],
+        pluginDetails: [
+          {
+            name: 'TownyAdvanced',
+            version: '0.100.4.0',
+            pct: 11.4,
+            ms: 7.6,
+            severity: 'high',
+            hotMethod: 'com.palmergames.bukkit.towny.listeners.TownyPlayerListener.onPlayerMove()',
+            whyLag: 'During Civilization SMP sieges, dozens of players sprint across town borders every second. Each block-to-chunk transition triggers synchronous plot permission, PvP flag, and warzone lookups on the main server thread.',
+            fixes: [
+              'Increase Towny plot-check cache intervals in towny/settings/config.yml',
+              'Lower server simulation-distance to 6 so distant siege chunks do not tick border listeners',
+              'Enable Entity Activation Range tuning to reduce nearby entity move events'
+            ],
+            targetRules: ['ear_tune'],
+            targetFile: 'spigot.yml'
+          },
+          {
+            name: 'MythicMobs',
+            version: '5.7.2',
+            pct: 8.6,
+            ms: 5.7,
+            severity: 'high',
+            hotMethod: 'io.lumine.mythic.core.skills.SkillMechanic.executeTargetedEntitySkill()',
+            whyLag: 'Custom siege guards and boss mobs run radius-based target selectors and particle mechanics every 5 ticks, scanning hundreds of nearby entities on the main thread.',
+            fixes: [
+              'Reduce monsters entity-activation-range from 32 to 24 blocks in spigot.yml',
+              'Cap monsters spawn-limit at 48 in bukkit.yml to prevent siege mob buildup',
+              'Increase MythicMobs Clock.Interval from 5 to 10 ticks in MythicMobs/config.yml'
+            ],
+            targetRules: ['ear_tune'],
+            targetFile: 'bukkit.yml'
+          },
+          {
+            name: 'WorldGuard',
+            version: '7.0.12',
+            pct: 4.8,
+            ms: 3.2,
+            severity: 'medium',
+            hotMethod: 'com.sk89q.worldguard.bukkit.listener.RegionFlagsListener.onBlockPhysics()',
+            whyLag: 'Explosion, fire-spread, and piston physics events inside protected citadel regions trigger repeated spatial region-set intersections.',
+            fixes: [
+              'Disable unnecessary block-physics flag checks in WorldGuard world config',
+              'Enable hopper disable-move-event in paper-world-defaults.yml to cut container flag checks'
+            ],
+            targetRules: ['hopper_move'],
+            targetFile: 'paper-world-defaults.yml'
+          },
+          {
+            name: 'CoreProtect',
+            version: '22.4',
+            pct: 3.4,
+            ms: 2.3,
+            severity: 'medium',
+            hotMethod: 'net.coreprotect.listener.entity.EntityExplodeListener.onEntityExplode()',
+            whyLag: 'Siege TNT bursts and hopper item transfers generate thousands of block/container log entries per minute that must be serialized before async SQLite/MySQL flush.',
+            fixes: [
+              'Set log-hopper-transactions: false in CoreProtect/config.yml during heavy hopper use',
+              'Enable hopper.disable-move-event in paper-world-defaults.yml'
+            ],
+            targetRules: ['hopper_move'],
+            targetFile: 'paper-world-defaults.yml'
+          },
+          {
+            name: 'Shopkeepers',
+            version: '2.22.2',
+            pct: 2.6,
+            ms: 1.7,
+            severity: 'low',
+            hotMethod: 'com.nisovin.shopkeepers.shopobjects.living.LivingEntityShop.tickAI()',
+            whyLag: 'Stationary player-shop villagers in spawn markets still run look-at-player orientation and vanilla AI checks unless lobotomized.',
+            fixes: [
+              'Enable villager.lobotomize.enabled: true in purpur.yml for enclosed shop NPCs',
+              'Throttle stuck villager POI scans in paper-world-defaults.yml'
+            ],
+            targetRules: ['villager_poi'],
+            targetFile: 'purpur.yml'
+          },
+          {
+            name: 'DeluxeMenus',
+            version: '1.14.1',
+            pct: 1.2,
+            ms: 0.8,
+            severity: 'low',
+            hotMethod: 'com.extendedclip.deluxemenus.menu.MenuHolder.refreshPlaceholders()',
+            whyLag: 'Auto-refreshing nation diplomacy and war-score GUI menus parse PlaceholderAPI strings synchronously every 20 ticks.',
+            fixes: [
+              'Increase update_interval from 1 to 5 seconds in DeluxeMenus GUI configs',
+              'No server YAML patch required — minimal tick footprint'
+            ],
+            targetRules: [],
+            targetFile: 'paper-world-defaults.yml'
+          }
+        ]
+      },
+      redstone: {
+        id: 'r9T4kL2w',
+        label: 'Technical Redstone — Storage Hall',
+        subtitle: 'Paper 1.21.4 • 34 Players • #r9T4kL2w',
+        mspt: 58.9,
+        tps1m: 17.0,
+        heapUsedGb: 9.2,
+        heapMaxGb: 16.0,
+        gcPause: '104ms',
+        gcType: 'G1GC',
+        javaVersion: '21',
+        hostRamGb: 16,
+        jvmFlags: 'java -Xms12G -Xmx12G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -jar paper-1.21.4.jar --nogui',
+        verdictHeadline: 'Tick Overload Caused by Multi-Item Storage Hoppers & Portal Chunk Tickets',
+        verdictExplanation: 'Your main server thread averages 58.9ms per tick (+8.9ms over 50.0ms). Unlocked storage-hall hopper chains, slime-block flying machines, and Nether portal chunk-ticket churn are driving tile-entity tick time to 31%. Redstone-safe guardrails protect your hopper timing.',
+        topCulprit: 'Hopper & Tile Entities (31.2%)',
+        waterfall: [
+          {
+            name: 'Hoppers & Piston Tile Entities',
+            ms: 18.4,
+            pct: 31,
+            color: 'bg-red-500',
+            textCls: 'text-t-crimson',
+            method: 'Level.tickBlockEntities() → HopperBlockEntity.ejectItems()',
+            desc: 'Industrial multi-item storage hall and flying machines ticking every game tick.'
+          },
+          {
+            name: 'Mob Farm Collection Chutes',
+            ms: 14.1,
+            pct: 24,
+            color: 'bg-amber-500',
+            textCls: 'text-t-gold',
+            method: 'LivingEntity.pushEntities() → Entity.push()',
+            desc: 'Dense mob cramming inside iron and raid farm drop chambers.'
+          },
+          {
+            name: 'Portal Chunk Tickets',
+            ms: 10.0,
+            pct: 17,
+            color: 'bg-orange-500',
+            textCls: 'text-t-gold',
+            method: 'DistanceManager.runAllUpdates()',
+            desc: 'Nether portal mob farms cycling cross-dimension chunk tickets.'
+          },
+          {
+            name: 'Plugins (WorldEdit & Utils)',
+            ms: 9.4,
+            pct: 16,
+            color: 'bg-emerald-500',
+            textCls: 'text-t-emerald',
+            method: 'WorldEdit Session & Region Checks',
+            desc: 'Schematic clipboard and region protection checks.'
+          },
+          {
+            name: 'Netty I/O & GC',
+            ms: 7.0,
+            pct: 12,
+            color: 'bg-sky-500',
+            textCls: 'text-sky-500',
+            method: 'Netty Epoll & G1GC',
+            desc: 'Block-update packet serialization to nearby technical builders.'
+          }
+        ],
+        ticks40: [
+          { ms: 44, cause: 'Healthy tick window' }, { ms: 47, cause: 'Elevated redstone clock' }, { ms: 53, cause: 'Storage hall sorter pulse' },
+          { ms: 62, cause: 'Portal chunk ticket update' }, { ms: 67, cause: 'Flying machine + hopper wave' }, { ms: 58, cause: 'Mob chute collision' },
+          { ms: 49, cause: 'Elevated redstone clock' }, { ms: 45, cause: 'Healthy tick window' }, { ms: 52, cause: 'Storage hall sorter pulse' },
+          { ms: 64, cause: 'Portal chunk ticket update' }, { ms: 71, cause: 'Peak storage hall + G1GC' }, { ms: 61, cause: 'Mob chute collision' },
+          { ms: 50, cause: 'Elevated redstone clock' }, { ms: 46, cause: 'Healthy tick window' }, { ms: 55, cause: 'Storage hall sorter pulse' },
+          { ms: 66, cause: 'Flying machine + hopper wave' }, { ms: 59, cause: 'Mob chute collision' }, { ms: 48, cause: 'Elevated redstone clock' },
+          { ms: 44, cause: 'Healthy tick window' }, { ms: 51, cause: 'Storage hall sorter pulse' }, { ms: 63, cause: 'Portal chunk ticket update' },
+          { ms: 69, cause: 'Flying machine + hopper wave' }, { ms: 57, cause: 'Mob chute collision' }, { ms: 47, cause: 'Elevated redstone clock' },
+          { ms: 43, cause: 'Healthy tick window' }, { ms: 49, cause: 'Elevated redstone clock' }, { ms: 56, cause: 'Storage hall sorter pulse' },
+          { ms: 65, cause: 'Portal chunk ticket update' }, { ms: 60, cause: 'Mob chute collision' }, { ms: 51, cause: 'Storage hall sorter pulse' },
+          { ms: 45, cause: 'Healthy tick window' }, { ms: 48, cause: 'Elevated redstone clock' }, { ms: 54, cause: 'Storage hall sorter pulse' },
+          { ms: 62, cause: 'Flying machine + hopper wave' }, { ms: 57, cause: 'Mob chute collision' }, { ms: 49, cause: 'Elevated redstone clock' },
+          { ms: 44, cause: 'Healthy tick window' }, { ms: 47, cause: 'Elevated redstone clock' }, { ms: 53, cause: 'Storage hall sorter pulse' },
+          { ms: 56, cause: 'Mob chute collision' }
+        ],
+        pluginDetails: [
+          {
+            name: 'WorldGuard',
+            version: '7.0.12',
+            pct: 5.4,
+            ms: 3.2,
+            severity: 'high',
+            hotMethod: 'com.sk89q.worldguard.bukkit.listener.RegionFlagsListener.onBlockPiston()',
+            whyLag: 'Large piston arrays and flying machines fire thousands of piston extend/retract region protection checks inside technical perimeter claims.',
+            fixes: [
+              'Disable piston protection checks in non-public technical worlds if safe',
+              'Enable incremental chunk saves in paper-world-defaults.yml'
+            ],
+            targetRules: ['alt_despawn'],
+            targetFile: 'paper-world-defaults.yml'
+          },
+          {
+            name: 'WorldEdit',
+            version: '7.3.9',
+            pct: 4.8,
+            ms: 2.8,
+            severity: 'medium',
+            hotMethod: 'com.sk89q.worldedit.extent.ChangeSetExtent.setBlock()',
+            whyLag: 'Large schematic pastes and block-history undo snapshots briefly spike main-thread block placement.',
+            fixes: [
+              'Install FastAsyncWorldEdit (FAWE) for off-thread schematic placement',
+              'Keep Technical / Redstone guardrail active so hopper timing stays untouched'
+            ],
+            targetRules: ['villager_poi'],
+            targetFile: 'paper-world-defaults.yml'
+          },
+          {
+            name: 'CoreProtect',
+            version: '22.4',
+            pct: 3.9,
+            ms: 2.3,
+            severity: 'medium',
+            hotMethod: 'net.coreprotect.listener.block.BlockPistonListener.onBlockPistonExtend()',
+            whyLag: 'Logging piston block-shifts and hopper item moves in automated farms floods the consumer queue.',
+            fixes: [
+              'Set log-piston-movement: false and log-hopper-transactions: false in CoreProtect/config.yml'
+            ],
+            targetRules: ['alt_despawn'],
+            targetFile: 'paper-world-defaults.yml'
+          },
+          {
+            name: 'LuckPerms',
+            version: '5.4.145',
+            pct: 1.1,
+            ms: 0.6,
+            severity: 'low',
+            hotMethod: 'me.lucko.luckperms.bukkit.inject.permissible.LuckPermsPermissible.hasPermission()',
+            whyLag: 'Normal permission lookup caching; healthy overhead.',
+            fixes: ['No action needed — LuckPerms is operating optimally.'],
+            targetRules: [],
+            targetFile: 'bukkit.yml'
+          }
+        ]
+      },
+      skyblock: {
+        id: 's4K9pM1v',
+        label: 'Skyblock — Mob Farm Cluster',
+        subtitle: 'Purpur 1.21.4 • 94 Players • #s4K9pM1v',
+        mspt: 69.8,
+        tps1m: 14.3,
+        heapUsedGb: 13.1,
+        heapMaxGb: 16.0,
+        gcPause: '178ms',
+        gcType: 'G1GC',
+        javaVersion: '21',
+        hostRamGb: 16,
+        jvmFlags: 'java -Xms6G -Xmx15G -XX:+UseParallelGC -jar purpur-1.21.4.jar --nogui',
+        verdictHeadline: 'Tick Overload Caused by Island Spawner Grinders & Auto-Crop Hoppers',
+        verdictExplanation: 'Your main server thread averages 69.8ms per tick (+19.8ms over 50.0ms). Stacked island grinder mobs running full AI alongside thousands of cactus/sugarcane collection hoppers and BentoBox island protection checks are overloading the server.',
+        topCulprit: 'Island Spawners & Hoppers (70.3%)',
+        waterfall: [
+          {
+            name: 'Island Spawner Mob AI',
+            ms: 33.6,
+            pct: 48,
+            color: 'bg-red-500',
+            textCls: 'text-t-crimson',
+            method: 'ServerLevel.tickEntities() → Mob.serverAiStep()',
+            desc: '3,410 stacked grinder mobs running full pathfinding and collision ticks across player islands.'
+          },
+          {
+            name: 'Auto-Crop Hopper Networks',
+            ms: 15.4,
+            pct: 22,
+            color: 'bg-amber-500',
+            textCls: 'text-t-gold',
+            method: 'HopperBlockEntity.tryMoveItems()',
+            desc: 'Cactus, sugarcane, and bamboo island farms saturating hopper transfer loops.'
+          },
+          {
+            name: 'BentoBox & WildStacker',
+            ms: 11.8,
+            pct: 17,
+            color: 'bg-orange-500',
+            textCls: 'text-t-gold',
+            method: 'BentoBox Protection Flags & WildStacker Merge',
+            desc: 'Island flag lookups and entity stack merge scans on every spawn/death event.'
+          },
+          {
+            name: 'Island Chunks & Spawns',
+            ms: 5.5,
+            pct: 8,
+            color: 'bg-emerald-500',
+            textCls: 'text-t-emerald',
+            method: 'ServerLevel.tickChunk()',
+            desc: 'Random crop growth ticks across active islands.'
+          },
+          {
+            name: 'Netty I/O & GC',
+            ms: 3.5,
+            pct: 5,
+            color: 'bg-sky-500',
+            textCls: 'text-sky-500',
+            method: 'Netty Epoll & G1GC',
+            desc: 'Client entity metadata packets for 94 connected players.'
+          }
+        ],
+        ticks40: [
+          { ms: 54, cause: 'Island spawner wave' }, { ms: 61, cause: 'Crop hopper saturation' }, { ms: 69, cause: 'Stacked mob AI + BentoBox' },
+          { ms: 78, cause: 'Peak island grinder spike' }, { ms: 85, cause: 'Spawner wave + G1GC pause' }, { ms: 73, cause: 'Crop hopper saturation' },
+          { ms: 62, cause: 'Island spawner wave' }, { ms: 56, cause: 'Elevated entity collision' }, { ms: 64, cause: 'Crop hopper saturation' },
+          { ms: 75, cause: 'Stacked mob AI + BentoBox' }, { ms: 86, cause: 'Peak island grinder spike' }, { ms: 79, cause: 'WildStacker merge scan' },
+          { ms: 68, cause: 'Crop hopper saturation' }, { ms: 59, cause: 'Island spawner wave' }, { ms: 55, cause: 'Elevated entity collision' },
+          { ms: 66, cause: 'Crop hopper saturation' }, { ms: 77, cause: 'Stacked mob AI + BentoBox' }, { ms: 83, cause: 'Peak island grinder spike' },
+          { ms: 70, cause: 'Crop hopper saturation' }, { ms: 61, cause: 'Island spawner wave' }, { ms: 57, cause: 'Elevated entity collision' },
+          { ms: 65, cause: 'Crop hopper saturation' }, { ms: 76, cause: 'Stacked mob AI + BentoBox' }, { ms: 81, cause: 'Peak island grinder spike' },
+          { ms: 71, cause: 'Crop hopper saturation' }, { ms: 63, cause: 'Island spawner wave' }, { ms: 58, cause: 'Elevated entity collision' },
+          { ms: 64, cause: 'Crop hopper saturation' }, { ms: 75, cause: 'Stacked mob AI + BentoBox' }, { ms: 80, cause: 'Peak island grinder spike' },
+          { ms: 69, cause: 'Crop hopper saturation' }, { ms: 60, cause: 'Island spawner wave' }, { ms: 56, cause: 'Elevated entity collision' },
+          { ms: 63, cause: 'Crop hopper saturation' }, { ms: 73, cause: 'Stacked mob AI + BentoBox' }, { ms: 79, cause: 'Peak island grinder spike' },
+          { ms: 68, cause: 'Crop hopper saturation' }, { ms: 60, cause: 'Island spawner wave' }, { ms: 57, cause: 'Elevated entity collision' },
+          { ms: 65, cause: 'Crop hopper saturation' }
+        ],
+        pluginDetails: [
+          {
+            name: 'BentoBox',
+            version: '2.5.1',
+            pct: 11.2,
+            ms: 7.8,
+            severity: 'high',
+            hotMethod: 'world.bentobox.bentobox.listeners.flags.protection.EntityInteractListener',
+            whyLag: 'Every mob kill, crop harvest, and hopper transfer across 94 active islands checks island ownership and protection flags synchronously.',
+            fixes: [
+              'Enable hopper.disable-move-event in paper-world-defaults.yml to skip full-chest flag checks',
+              'Lower simulation-distance to 4 in server.properties so inactive islands unload faster'
+            ],
+            targetRules: ['hopper_move'],
+            targetFile: 'paper-world-defaults.yml'
+          },
+          {
+            name: 'WildStacker',
+            version: '2024.4',
+            pct: 6.8,
+            ms: 4.7,
+            severity: 'high',
+            hotMethod: 'com.bgsoftware.wildstacker.utils.threads.Executor.sync()',
+            whyLag: 'High-frequency item and mob stack radius scans run across dense island drop chutes, while stacked mobs still execute vanilla AI unless nerfed.',
+            fixes: [
+              'Enable nerf-spawner-mobs in spigot.yml and tighten entity-activation-range to 12–16 blocks',
+              'Increase merge-radius.item to 5.0 blocks in spigot.yml to reduce entity count'
+            ],
+            targetRules: ['ear_tune', 'merge_items'],
+            targetFile: 'spigot.yml'
+          },
+          {
+            name: 'Shopkeepers',
+            version: '2.22.2',
+            pct: 3.1,
+            ms: 2.2,
+            severity: 'medium',
+            hotMethod: 'com.nisovin.shopkeepers.shopobjects.living.LivingEntityShop.tickAI()',
+            whyLag: 'Island warp shop villagers run idle AI pathfinding ticks on every loaded island.',
+            fixes: [
+              'Enable villager.lobotomize.enabled: true in purpur.yml',
+              'Throttle villager POI scans in paper-world-defaults.yml'
+            ],
+            targetRules: ['villager_poi'],
+            targetFile: 'purpur.yml'
+          },
+          {
+            name: 'DeluxeMenus',
+            version: '1.14.1',
+            pct: 1.9,
+            ms: 1.3,
+            severity: 'low',
+            hotMethod: 'com.extendedclip.deluxemenus.menu.MenuHolder.refreshPlaceholders()',
+            whyLag: 'Island level and bank balance placeholders refresh every second for players browsing `/is` menus.',
+            fixes: ['Increase menu placeholder refresh interval from 20 to 60 ticks.'],
+            targetRules: [],
+            targetFile: 'paper-world-defaults.yml'
+          }
+        ]
+      }
+    };
+
+    const GAMEMODES = {
+      civ_smp: {
+        label: 'Civilization SMP',
+        desc: 'Civilization SMP profile: Optimizes dense citadel villager trading halls, faction hopper sorters, and distant mob AI while preserving PvP combat mechanics and village restocks.',
+        defaults: { simDist: 6, viewDist: 10, monsterCap: 48 },
+        rules: [
+          { id: 'villager_poi', name: 'Villager POI Scan Throttle', desc: 'Slows stuck villager workstation checks (60 → 180 ticks)', gain: 9.8, defaultOn: true },
+          { id: 'ear_tune', name: 'Entity Activation Range', desc: 'Lowers tick radius for distant animals (16b) & monsters (24b)', gain: 8.2, defaultOn: true },
+          { id: 'hopper_move', name: 'Skip Full-Chest Hopper Events', desc: 'Avoids redundant InventoryMoveItemEvent on full vaults', gain: 6.0, defaultOn: true },
+          { id: 'alt_despawn', name: 'Fast Cobble & Dirt Despawn', desc: 'Clears bulk mining clutter in 60 seconds instead of 5m', gain: 4.4, defaultOn: true },
+          { id: 'merge_items', name: 'Item Stack Merge Radius', desc: 'Clusters nearby drops within 3.5 blocks', gain: 2.6, defaultOn: false }
+        ]
+      },
+      survival: {
+        label: 'Survival SMP',
+        desc: 'Survival SMP profile: Balanced vanilla-faithful settings that preserve breeder mechanics, raid farms, and normal mob spawning while trimming idle entity overhead.',
+        defaults: { simDist: 6, viewDist: 10, monsterCap: 52 },
+        rules: [
+          { id: 'villager_poi', name: 'Villager POI Scan Throttle', desc: 'Reduces stuck villager pathfinding interval', gain: 8.8, defaultOn: true },
+          { id: 'ear_tune', name: 'Balanced Activation Ranges', desc: 'Animals 16b, Monsters 24b, Villagers 24b', gain: 7.4, defaultOn: true },
+          { id: 'hopper_move', name: 'Skip Full-Chest Hopper Events', desc: 'Cuts idle hopper polling across player bases', gain: 5.6, defaultOn: true },
+          { id: 'alt_despawn', name: 'Bulk Trash Item Despawn', desc: 'Despawns cobblestone & netherrack in 60s', gain: 4.2, defaultOn: true },
+          { id: 'merge_items', name: 'Moderate Item Stack Merge', desc: 'Merges identical items within 3.0 blocks', gain: 2.8, defaultOn: true }
+        ]
+      },
+      redstone: {
+        label: 'Technical / Redstone',
+        desc: 'Technical / Redstone guardrail: Locks hopper event throttling and item merge radius overrides OFF so storage sorters, water streams, and clocks stay 100% deterministic.',
+        defaults: { simDist: 8, viewDist: 12, monsterCap: 70 },
+        rules: [
+          { id: 'villager_poi', name: 'Conservative Villager Cap', desc: 'Throttles only stuck villager pathfinding', gain: 5.8, defaultOn: true },
+          { id: 'ear_tune', name: 'Wide Activation Guard', desc: 'Keeps farm entities active at 40+ blocks', gain: 4.4, defaultOn: true },
+          { id: 'hopper_move', name: 'Hopper Event Skip', desc: 'Locked for Technical / Redstone', gain: 6.0, defaultOn: false, locked: 'Locked: Redstone sorters require exact hopper events' },
+          { id: 'alt_despawn', name: 'Incremental Chunk Saves', desc: 'Spreads chunk save writes across ticks', gain: 3.6, defaultOn: true },
+          { id: 'merge_items', name: 'Item Merge Radius', desc: 'Locked for Technical / Redstone', gain: 2.6, defaultOn: false, locked: 'Locked: Item merging alters water-stream timing' }
+        ]
+      },
+      skyblock: {
+        label: 'Skyblock',
+        desc: 'Skyblock profile: Prioritizes island hopper polling reduction, compact island entity ranges, and rapid crop/cobble drop despawn.',
+        defaults: { simDist: 4, viewDist: 8, monsterCap: 40 },
+        rules: [
+          { id: 'villager_poi', name: 'Island Villager Throttle', desc: 'Reduces AI ticks for stationary island NPCs', gain: 9.4, defaultOn: true },
+          { id: 'ear_tune', name: 'Compact Island Activation', desc: 'Tightens entity tick radius to 12–16 blocks', gain: 8.6, defaultOn: true },
+          { id: 'hopper_move', name: 'Island Hopper Event Skip', desc: 'Cuts full-chest hopper checks across islands', gain: 8.4, defaultOn: true },
+          { id: 'alt_despawn', name: '30s Farm Overflow Despawn', desc: 'Clears excess cactus & cobble drops fast', gain: 4.8, defaultOn: true },
+          { id: 'merge_items', name: 'Wide Item & XP Merge', desc: 'Clusters dropped stacks up to 5.0 blocks', gain: 3.9, defaultOn: true }
+        ]
+      },
+      minigames: {
+        label: 'Minigames / Hub',
+        desc: 'Minigames / Hub profile: Disables idle lobby villager AI, minimizes entity activation ranges, and cleans up arena drops rapidly.',
+        defaults: { simDist: 4, viewDist: 8, monsterCap: 0 },
+        rules: [
+          { id: 'villager_poi', name: 'Lobby Villager Lobotomize', desc: 'Stops AI pathfinding on hub & shop NPCs', gain: 9.8, defaultOn: true },
+          { id: 'ear_tune', name: 'Minimal Arena Activation', desc: 'Ticks entities only near active players', gain: 8.5, defaultOn: true },
+          { id: 'hopper_move', name: 'Container Event Throttle', desc: 'Reduces idle container checks across maps', gain: 4.6, defaultOn: true },
+          { id: 'alt_despawn', name: '15s Arena Drop Despawn', desc: 'Quickly removes dropped items in arenas', gain: 4.3, defaultOn: true },
+          { id: 'merge_items', name: 'Aggressive Drop Clustering', desc: 'Merges nearby drops at 4.5 blocks', gain: 3.2, defaultOn: true }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // APPLICATION STATE & SMOOTH SCROLL OBSERVER
+    // =========================================================================
+    const state = {
+      activeView: 'rootcause',
+      viewport: 'full',
+      scenarioKey: 'siege',
+      gamemodeKey: 'civ_smp',
+      selectedWaterfallIdx: 0,
+      yamlFile: 'paper-world-defaults.yml',
+      diffMode: 'unified',
+      rulesEnabled: {},
+      numeric: { simDist: 6, viewDist: 10, monsterCap: 48 },
+      jvm: {
+        javaVersion: '21',
+        hostRamGb: 16,
+        flags: 'java -Xms4G -Xmx16G -XX:+UseG1GC -jar paper-1.21.4.jar --nogui',
+        recCollector: 'zgc'
+      },
+      userConfigs: {},
+      importedBannerText: ''
+    };
+
+    let revealObserver = null;
+
+    function setupScrollReveal() {
+      if (revealObserver) revealObserver.disconnect();
+      revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) entry.target.classList.add('is-visible');
+        });
+      }, { threshold: 0.06, rootMargin: '0px 0px -20px 0px' });
+
+      document.querySelectorAll('.reveal-section').forEach(el => revealObserver.observe(el));
+    }
+
+    function updateScrollProgress() {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+      document.getElementById('scroll-progress-bar').style.width = `${pct}%`;
+    }
+
+    function initApp() {
+      syncThemeControls();
+      applyGamemode(state.gamemodeKey);
+      syncJvmFromScenario(SCENARIOS[state.scenarioKey]);
+      setViewportPreview('full');
+      navigateToView('rootcause', false);
+      window.addEventListener('scroll', updateScrollProgress, { passive: true });
+    }
+
+    // =========================================================================
+    // VIEW NAVIGATION & RENDER ORCHESTRATION
+    // =========================================================================
+    function navigateToView(viewId, scrollToTop = true) {
+      state.activeView = viewId;
+      ['rootcause', 'plugins', 'optimizations'].forEach(v => {
+        const page = document.getElementById(`view-${v}`);
+        const btn = document.getElementById(`nav-tab-${v}`);
+        const active = v === viewId;
+        page.classList.toggle('hidden', !active);
+        btn.className = active
+          ? 'nav-stage-btn px-3.5 py-1.5 rounded-[10px] text-xs font-bold whitespace-nowrap transition flex items-center gap-2 btn-gold'
+          : 'nav-stage-btn px-3.5 py-1.5 rounded-[10px] text-xs font-semibold whitespace-nowrap transition flex items-center gap-2 text-t-secondary hover:text-t-primary';
+      });
+
+      renderAll();
+
+      const activeContainer = document.getElementById(`view-${viewId}`);
+      activeContainer.querySelectorAll('.reveal-section').forEach(el => el.classList.remove('is-visible'));
+      setupScrollReveal();
+      requestAnimationFrame(() => {
+        activeContainer.querySelectorAll('.reveal-section').forEach(el => {
+          if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('is-visible');
+        });
+      });
+
+      if (scrollToTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+      updateScrollProgress();
+    }
+
+    function renderAll() {
+      renderHeaderAndBanner();
+      renderRootCauseView();
+      renderPluginsView();
+      renderOptimizationsView();
+    }
+
+    function setViewportPreview(mode) {
+      state.viewport = mode;
+      const wrapper = document.getElementById('viewport-wrapper');
+      wrapper.classList.toggle('preview-375', mode === '375');
+
+      ['375', 'full'].forEach(id => {
+        const btn = document.getElementById(`vp-btn-${id}`);
+        btn.className = mode === id
+          ? 'px-2 py-1 rounded-[8px] font-mono text-[11px] font-semibold btn-gold transition'
+          : 'px-2 py-1 rounded-[8px] font-mono text-[11px] font-semibold text-t-secondary hover:text-t-primary transition';
+      });
+
+      if (mode === '375') showToast('Previewing 375px mobile viewport');
+    }
+
+    function selectScenario(key) {
+      if (!SCENARIOS[key]) return;
+      state.scenarioKey = key;
+      state.selectedWaterfallIdx = 0;
+      syncJvmFromScenario(SCENARIOS[key]);
+      const sel = document.getElementById('profile-selector');
+      if (sel.value !== key) sel.value = key;
+      renderAll();
+      showToast(`Loaded ${SCENARIOS[key].label}`);
+    }
+
+    function applyGamemode(gmKey) {
+      state.gamemodeKey = gmKey;
+      state.rulesEnabled = {};
+      GAMEMODES[gmKey].rules.forEach(r => {
+        state.rulesEnabled[r.id] = !!r.defaultOn;
+      });
+      state.numeric = { ...GAMEMODES[gmKey].defaults };
+      syncSliders();
+    }
+
+    function setGamemode(gmKey) {
+      applyGamemode(gmKey);
+      renderAll();
+      showToast(`Switched guardrail to ${GAMEMODES[gmKey].label}`);
+    }
+
+    function syncSliders() {
+      document.getElementById('slider-sim').value = state.numeric.simDist;
+      document.getElementById('val-sim').textContent = state.numeric.simDist;
+      document.getElementById('slider-view').value = state.numeric.viewDist;
+      document.getElementById('val-view').textContent = state.numeric.viewDist;
+      document.getElementById('slider-monsters').value = state.numeric.monsterCap;
+      document.getElementById('val-monsters').textContent = state.numeric.monsterCap;
+    }
+
+    function updateNumericSetting(key, val) {
+      state.numeric[key] = Number(val);
+      syncSliders();
+      renderOptimizationsView();
+    }
+
+    function getSavedMspt() {
+      let sum = 0;
+      GAMEMODES[state.gamemodeKey].rules.forEach(r => {
+        if (state.rulesEnabled[r.id]) sum += r.gain;
+      });
+      return Number(sum.toFixed(1));
+    }
+
+    function renderHeaderAndBanner() {
+      const sc = SCENARIOS[state.scenarioKey];
+      const saved = getSavedMspt();
+      document.getElementById('header-subtitle').textContent = sc.subtitle;
+      document.getElementById('nav-plugin-badge').textContent = sc.pluginDetails.length;
+      document.getElementById('nav-savings-badge').textContent = `-${saved.toFixed(1)}ms`;
+
+      const banner = document.getElementById('active-import-banner');
+      if (state.importedBannerText) {
+        banner.classList.remove('hidden');
+        document.getElementById('active-import-text').textContent = state.importedBannerText;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // VIEW 01: ROOT CAUSE & GRAPHS (WATERFALL + 40-INTERVAL SPIKE BARS)
+    // =========================================================================
+    function renderRootCauseView() {
+      const sc = SCENARIOS[state.scenarioKey];
+      const saved = getSavedMspt();
+      const projMspt = Math.max(20.0, Number((sc.mspt - saved).toFixed(1)));
+      const projTps = projMspt <= 50.0 ? '20.0' : (1000 / projMspt).toFixed(1);
+
+      document.getElementById('verdict-capture-meta').textContent = `${sc.subtitle} • ${sc.tps1m.toFixed(1)} TPS`;
+      document.getElementById('verdict-headline').textContent = sc.verdictHeadline;
+      document.getElementById('verdict-explanation').textContent = sc.verdictExplanation;
+
+      document.getElementById('verdict-mspt-now').textContent = `${sc.mspt.toFixed(1)}ms`;
+      document.getElementById('verdict-tps-now').textContent = `${sc.tps1m.toFixed(1)} TPS`;
+      document.getElementById('verdict-recoverable').textContent = `-${saved.toFixed(1)}ms`;
+      document.getElementById('verdict-mspt-after').textContent = `→ ${projMspt.toFixed(1)}ms (${projTps} TPS)`;
+      document.getElementById('verdict-top-culprit').textContent = sc.topCulprit;
+      document.getElementById('verdict-heap-gc').textContent = `${sc.heapUsedGb.toFixed(1)} / ${sc.heapMaxGb.toFixed(0)} GB • ${sc.gcType} max pause ${sc.gcPause}`;
+
+      document.getElementById('kpi-avg-mspt').textContent = `${sc.mspt.toFixed(1)}ms`;
+      document.getElementById('kpi-tps-1m').textContent = `${sc.tps1m.toFixed(1)} TPS`;
+      document.getElementById('kpi-heap-gc').textContent = `${sc.heapUsedGb.toFixed(1)}/${sc.heapMaxGb.toFixed(0)}GB • ${sc.gcPause}`;
+      document.getElementById('kpi-proj-mspt').textContent = `${projMspt.toFixed(1)}ms (${projTps} TPS)`;
+
+      renderWaterfallChart(sc, projMspt, projTps);
+      renderSpikeBarChart(sc, saved);
+    }
+
+    function selectWaterfallSegment(idx) {
+      state.selectedWaterfallIdx = idx;
+      const sc = SCENARIOS[state.scenarioKey];
+      const saved = getSavedMspt();
+      const projMspt = Math.max(20.0, Number((sc.mspt - saved).toFixed(1)));
+      const projTps = projMspt <= 50.0 ? '20.0' : (1000 / projMspt).toFixed(1);
+      renderWaterfallChart(sc, projMspt, projTps);
+    }
+
+    function renderWaterfallChart(sc, projMspt, projTps) {
+      const scaleMax = Math.max(80, Math.ceil(sc.mspt / 10) * 10);
+      const marker50Pct = Math.min(96, (50.0 / scaleMax) * 100);
+      document.getElementById('wf-marker-50').style.left = `${marker50Pct.toFixed(1)}%`;
+
+      const over = Math.max(0, sc.mspt - 50.0);
+      document.getElementById('wf-captured-total').textContent = over > 0
+        ? `${sc.mspt.toFixed(1)}ms (+${over.toFixed(1)}ms over budget)`
+        : `${sc.mspt.toFixed(1)}ms (within 50.0ms budget)`;
+
+      const headroom = Math.max(0, 50.0 - projMspt);
+      document.getElementById('wf-projected-total').textContent = `${projMspt.toFixed(1)}ms (${headroom.toFixed(1)}ms headroom • ${projTps} TPS)`;
+
+      document.getElementById('wf-captured-bar').innerHTML = sc.waterfall.map((seg, idx) => {
+        const wPct = Math.max(4, (seg.ms / scaleMax) * 100);
+        const isSelected = state.selectedWaterfallIdx === idx;
+        return `
+          <button
+            type="button"
+            onmouseenter="selectWaterfallSegment(${idx})"
+            onclick="selectWaterfallSegment(${idx})"
+            style="width: ${wPct.toFixed(2)}%"
+            title="${escapeHtml(seg.name)}: ${seg.ms.toFixed(1)}ms (${seg.pct}%)"
+            class="h-full rounded-[6px] ${seg.color} transition-all flex items-center justify-center px-1.5 overflow-hidden ${
+              isSelected ? 'ring-2 ring-amber-400 brightness-110' : 'opacity-90 hover:opacity-100'
+            }"
+          >
+            <span class="font-mono text-[10px] font-bold text-white drop-shadow-xs truncate">${seg.ms.toFixed(1)}ms</span>
+          </button>
+        `;
+      }).join('');
+
+      const ratio = sc.mspt > 0 ? projMspt / sc.mspt : 0.6;
+      document.getElementById('wf-projected-bar').innerHTML = sc.waterfall.map((seg, idx) => {
+        const projSegMs = Number((seg.ms * ratio).toFixed(1));
+        const wPct = Math.max(3, (projSegMs / scaleMax) * 100);
+        return `
+          <button
+            type="button"
+            onmouseenter="selectWaterfallSegment(${idx})"
+            onclick="selectWaterfallSegment(${idx})"
+            style="width: ${wPct.toFixed(2)}%"
+            class="h-full rounded-[5px] ${seg.color} opacity-85 hover:opacity-100 transition-all flex items-center justify-center px-1 overflow-hidden"
+          >
+            <span class="font-mono text-[10px] font-bold text-white drop-shadow-xs truncate">${projSegMs}ms</span>
+          </button>
+        `;
+      }).join('');
+
+      const active = sc.waterfall[state.selectedWaterfallIdx] || sc.waterfall[0];
+      document.getElementById('wf-sel-name').textContent = active.name;
+      document.getElementById('wf-sel-ms').textContent = `${active.ms.toFixed(1)}ms (${active.pct}%)`;
+      document.getElementById('wf-sel-desc').textContent = active.desc;
+      document.getElementById('wf-sel-method').textContent = active.method;
+
+      document.getElementById('wf-legend-pills').innerHTML = sc.waterfall.map((seg, idx) => {
+        const activeRow = state.selectedWaterfallIdx === idx;
+        return `
+          <button
+            type="button"
+            onmouseenter="selectWaterfallSegment(${idx})"
+            onclick="selectWaterfallSegment(${idx})"
+            class="px-3 py-2 rounded-[10px] border text-left flex items-center justify-between gap-2 text-xs transition ${
+              activeRow ? 'surface-card border-amber-500/60 text-t-primary' : 'surface-card opacity-85 hover:opacity-100 text-t-secondary'
+            }"
+          >
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-xs ${seg.color} shrink-0"></span>
+              <span class="font-medium truncate">${escapeHtml(seg.name)}</span>
+            </span>
+            <span class="font-mono font-bold ${seg.textCls} tabular-nums shrink-0">${seg.ms.toFixed(1)}ms</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderSpikeBarChart(sc, savedMspt) {
+      const svg = document.getElementById('spike-bar-svg');
+      const isLight = getActiveTheme() === 'light';
+      const gridColor = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.06)';
+      const axisText = isLight ? '#475569' : '#64748B';
+      const projLineColor = isLight ? '#0F172A' : '#E2E8F0';
+      const limitLabelColor = isLight ? '#991B1B' : '#FCA5A5';
+
+      const W = 840, H = 230;
+      const padL = 44, padR = 14, padT = 18, padB = 28;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const maxMs = 95;
+
+      const yForMs = (ms) => padT + plotH - (Math.min(maxMs, Math.max(0, ms)) / maxMs) * plotH;
+      const y50 = yForMs(50);
+      const ratio = sc.mspt > 0 ? Math.max(0.35, (sc.mspt - savedMspt) / sc.mspt) : 0.65;
+
+      const gridLines = [0, 25, 50, 75].map(v => {
+        const y = yForMs(v);
+        return `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${gridColor}" stroke-width="1" />
+          <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="${axisText}" font-family="JetBrains Mono" font-size="10">${v}ms</text>
+        `;
+      }).join('');
+
+      const slotW = plotW / sc.ticks40.length;
+      const barW = Math.max(6, slotW - 5);
+
+      const barsHtml = sc.ticks40.map((item, i) => {
+        const x = padL + i * slotW + (slotW - barW) / 2;
+        const y = yForMs(item.ms);
+        const h = Math.max(4, padT + plotH - y);
+        const projMs = Number((item.ms * ratio).toFixed(1));
+        const fill = item.ms > 50 ? '#EF4444' : item.ms >= 42 ? '#F59E0B' : '#10B981';
+
+        return `
+          <g class="cursor-pointer group" onmouseenter="inspectSpikeBar(${i})" onclick="inspectSpikeBar(${i})">
+            <rect x="${x.toFixed(1)}" y="${padT}" width="${slotW.toFixed(1)}" height="${plotH}" fill="transparent" />
+            <rect
+              x="${x.toFixed(1)}"
+              y="${y.toFixed(1)}"
+              width="${barW.toFixed(1)}"
+              height="${h.toFixed(1)}"
+              rx="3"
+              fill="${fill}"
+              opacity="0.88"
+              class="transition-opacity group-hover:opacity-100"
+            />
+            <line
+              x1="${x.toFixed(1)}"
+              y1="${yForMs(projMs).toFixed(1)}"
+              x2="${(x + barW).toFixed(1)}"
+              y2="${yForMs(projMs).toFixed(1)}"
+              stroke="${projLineColor}"
+              stroke-width="1.6"
+              opacity="0.75"
+            />
+          </g>
+        `;
+      }).join('');
+
+      svg.innerHTML = `
+        ${gridLines}
+        ${barsHtml}
+        <line x1="${padL}" y1="${y50.toFixed(1)}" x2="${W - padR}" y2="${y50.toFixed(1)}" stroke="#DC2626" stroke-width="1.4" stroke-dasharray="5 4" />
+        <text x="${W - padR - 4}" y="${(y50 - 6).toFixed(1)}" text-anchor="end" fill="${limitLabelColor}" font-family="JetBrains Mono" font-size="10" font-weight="600">50.0ms (20 TPS Limit)</text>
+      `;
+
+      inspectSpikeBar(13);
+    }
+
+    function inspectSpikeBar(idx) {
+      const sc = SCENARIOS[state.scenarioKey];
+      const item = sc.ticks40[idx] || sc.ticks40[0];
+      const saved = getSavedMspt();
+      const ratio = sc.mspt > 0 ? Math.max(0.35, (sc.mspt - saved) / sc.mspt) : 0.65;
+      const projMs = Number((item.ms * ratio).toFixed(1));
+
+      document.getElementById('bar-hover-title').textContent = `Interval #${idx + 1} (-${(40 - idx) * 1.5}s) • ${item.cause}`;
+      const rawEl = document.getElementById('bar-hover-raw');
+      rawEl.textContent = `Captured: ${item.ms.toFixed(1)}ms`;
+      rawEl.className = item.ms > 50 ? 'text-t-crimson font-bold' : 'text-t-gold font-bold';
+      document.getElementById('bar-hover-proj').textContent = `After Fix: ${projMs.toFixed(1)}ms`;
+    }
+
+    // =========================================================================
+    // VIEW 02: PLUGIN LAG BREAKDOWN
+    // =========================================================================
+    function jumpToPluginFix(ruleIds, targetFile) {
+      let enabledCount = 0;
+      (ruleIds || []).forEach(id => {
+        const rule = GAMEMODES[state.gamemodeKey].rules.find(r => r.id === id);
+        if (rule && !rule.locked && !state.rulesEnabled[id]) {
+          state.rulesEnabled[id] = true;
+          enabledCount++;
+        }
+      });
+      if (targetFile) state.yamlFile = targetFile;
+      renderAll();
+      navigateToView('optimizations');
+      showToast(enabledCount > 0 ? `Enabled ${enabledCount} fix(es) and opened ${state.yamlFile}` : `Opened ${state.yamlFile} patch`);
+    }
+
+    function renderPluginsView() {
+      const sc = SCENARIOS[state.scenarioKey];
+      const q = (document.getElementById('plugin-search-input').value || '').trim().toLowerCase();
+      const filtered = sc.pluginDetails.filter(p =>
+        !q || p.name.toLowerCase().includes(q) || p.whyLag.toLowerCase().includes(q) || p.hotMethod.toLowerCase().includes(q)
+      );
+
+      const sevBadge = {
+        high: 'badge-crimson',
+        medium: 'badge-gold',
+        low: 'badge-emerald'
+      };
+
+      const grid = document.getElementById('plugin-cards-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="surface-card p-6 text-xs text-t-secondary lg:col-span-2">No plugins match "${escapeHtml(q)}".</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((pl, idx) => {
+        const barWidth = Math.min(100, Math.max(6, pl.pct * 5.2));
+        const barFill = pl.severity === 'high' ? 'bg-red-500' : pl.severity === 'medium' ? 'bg-amber-500' : 'bg-emerald-500';
+        const hasRules = Array.isArray(pl.targetRules) && pl.targetRules.length > 0;
+
+        return `
+          <article class="surface-card p-5 sm:p-6 flex flex-col justify-between space-y-5 reveal-section ${idx % 2 === 1 ? 'reveal-delay-1' : ''}">
+            <div class="space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-base sm:text-lg font-bold text-t-primary">${escapeHtml(pl.name)}</h2>
+                    <span class="font-mono text-[11px] text-t-muted">${escapeHtml(pl.version)}</span>
+                  </div>
+                  <div class="font-mono text-[11px] text-t-gold truncate mt-1" title="${escapeHtml(pl.hotMethod)}">
+                    ${escapeHtml(pl.hotMethod)}
+                  </div>
+                </div>
+
+                <div class="text-right shrink-0">
+                  <span class="inline-block font-mono text-xs font-bold px-2.5 py-1 rounded-lg tabular-nums ${sevBadge[pl.severity]}">
+                    ${pl.pct.toFixed(1)}% • ${pl.ms.toFixed(1)}ms
+                  </span>
+                </div>
+              </div>
+
+              <div class="w-full h-2 rounded-full surface-inset overflow-hidden">
+                <div class="${barFill} h-full rounded-full" style="width: ${barWidth.toFixed(1)}%"></div>
+              </div>
+
+              <div class="surface-inset p-3.5 space-y-1">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-t-crimson">Why It Is Causing Lag</div>
+                <p class="text-xs text-t-secondary leading-relaxed">${escapeHtml(pl.whyLag)}</p>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-t-emerald">Recommended Plugin &amp; Server Fixes</div>
+                <ul class="space-y-1.5 text-xs text-t-secondary">
+                  ${pl.fixes.map(fix => `
+                    <li class="flex items-start gap-2">
+                      <span class="text-t-emerald font-bold mt-0.5">✓</span>
+                      <span>${escapeHtml(fix)}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t hairline-border flex items-center justify-between gap-2">
+              <span class="font-mono text-[11px] text-t-muted">Target: ${escapeHtml(pl.targetFile)}</span>
+              <button
+                type="button"
+                onclick="jumpToPluginFix(${JSON.stringify(pl.targetRules).replace(/"/g, '&quot;')}, '${escapeHtml(pl.targetFile)}')"
+                class="px-3.5 py-2 rounded-[10px] ${hasRules ? 'btn-gold font-bold' : 'surface-pill font-semibold'} text-xs transition"
+              >
+                ${hasRules ? 'Jump to Config Patch →' : 'Inspect Config File →'}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // VIEW 03: OPTIMIZATIONS & FIXES (GAMEMODE GUARDRAILS + 5-FILE DIFF)
+    // =========================================================================
+    function setYamlFile(filename) {
+      state.yamlFile = filename;
+      renderOptimizationsView();
+    }
+
+    function setDiffMode(mode) {
+      state.diffMode = mode;
+      renderOptimizationsView();
+    }
+
+    function toggleRule(ruleId) {
+      const rule = GAMEMODES[state.gamemodeKey].rules.find(r => r.id === ruleId);
+      if (!rule) return;
+      if (rule.locked) {
+        showToast(rule.locked);
+        return;
+      }
+      state.rulesEnabled[ruleId] = !state.rulesEnabled[ruleId];
+      renderAll();
+    }
+
+    function applyAllSafeRules() {
+      GAMEMODES[state.gamemodeKey].rules.forEach(r => {
+        state.rulesEnabled[r.id] = !r.locked;
+      });
+      renderAll();
+      showToast('Enabled all guardrail-safe optimizations');
+    }
+
+    function resetTunerDefaults() {
+      applyGamemode(state.gamemodeKey);
+      renderAll();
+      showToast('Reset rules & sliders to gamemode defaults');
+    }
+
+    function renderOptimizationsView() {
+      const sc = SCENARIOS[state.scenarioKey];
+      const gm = GAMEMODES[state.gamemodeKey];
+      const saved = getSavedMspt();
+      const projMspt = Math.max(20.0, Number((sc.mspt - saved).toFixed(1)));
+
+      document.getElementById('tuner-savings-summary').textContent = `Projected: ${projMspt.toFixed(1)}ms (-${saved.toFixed(1)}ms saved)`;
+
+      ['civ_smp', 'survival', 'redstone', 'skyblock', 'minigames'].forEach(k => {
+        const pill = document.getElementById(`gm-pill-${k}`);
+        pill.className = state.gamemodeKey === k
+          ? 'px-3.5 py-1.5 rounded-[10px] text-xs font-bold btn-gold border border-amber-500 transition'
+          : 'px-3.5 py-1.5 rounded-[10px] text-xs font-semibold surface-pill transition';
+      });
+
+      document.getElementById('gamemode-description').textContent = gm.desc;
+      document.getElementById('gamemode-dot').className = state.gamemodeKey === 'redstone'
+        ? 'w-2 h-2 rounded-full bg-red-500 mt-1.5 shrink-0'
+        : 'w-2 h-2 rounded-full bg-amber-500 mt-1.5 shrink-0';
+
+      document.getElementById('tuner-rules-list').innerHTML = gm.rules.map(r => {
+        const isLocked = !!r.locked;
+        const isOn = !!state.rulesEnabled[r.id];
+        return `
+          <button
+            type="button"
+            onclick="toggleRule('${r.id}')"
+            class="w-full surface-inset p-3.5 text-left flex items-start justify-between gap-3 transition ${
+              isLocked
+                ? 'border-red-500/35 opacity-80 cursor-not-allowed'
+                : isOn
+                  ? 'border-emerald-500/50'
+                  : 'hover:border-amber-500/40'
+            }"
+          >
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs sm:text-sm font-bold text-t-primary">${escapeHtml(r.name)}</span>
+                ${isLocked ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold badge-crimson">LOCKED</span>' : ''}
+              </div>
+              <p class="text-xs text-t-secondary leading-snug">${escapeHtml(isLocked ? r.locked : r.desc)}</p>
+              <div class="font-mono text-[11px] font-semibold ${isOn ? 'text-t-emerald' : 'text-t-muted'} tabular-nums">
+                Saves ~${r.gain.toFixed(1)}ms/tick
+              </div>
+            </div>
+
+            <span class="w-10 h-5 rounded-full p-0.5 flex items-center shrink-0 mt-1 transition ${
+              isLocked ? 'bg-red-500/30' : isOn ? 'bg-emerald-500 justify-end' : 'surface-card justify-start'
+            }">
+              <span class="w-4 h-4 rounded-full bg-white shadow-xs"></span>
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.ftab').forEach(btn => {
+        const active = btn.dataset.file === state.yamlFile;
+        btn.className = active
+          ? 'ftab px-2.5 py-1.5 rounded-lg font-semibold btn-gold transition'
+          : 'ftab px-2.5 py-1.5 rounded-lg font-semibold text-t-secondary hover:text-t-primary transition';
+      });
+
+      ['unified', 'split'].forEach(m => {
+        const btn = document.getElementById(`dmode-${m}`);
+        btn.className = state.diffMode === m
+          ? 'px-2.5 py-1 rounded-md surface-card text-t-primary transition'
+          : 'px-2.5 py-1 rounded-md text-t-secondary hover:text-t-primary transition';
+      });
+
+      const diff = computeFileDiff(state.yamlFile);
+      document.getElementById('diff-filepath').textContent = diff.path;
+
+      const hasUploaded = !!state.userConfigs[state.yamlFile];
+      const baseTag = document.getElementById('diff-baseline-tag');
+      baseTag.textContent = hasUploaded ? 'Your Uploaded File' : 'Default Baseline';
+      baseTag.className = hasUploaded
+        ? 'px-2 py-0.5 rounded badge-emerald text-[10px] font-semibold shrink-0'
+        : 'px-2 py-0.5 rounded surface-inset text-[10px] text-t-secondary shrink-0';
+
+      let adds = 0, dels = 0;
+      diff.lines.forEach(l => {
+        if (l.type === 'add') adds++;
+        if (l.type === 'del') dels++;
+      });
+      document.getElementById('diff-stats-pill').textContent = `+${adds} / -${dels}`;
+
+      const viewer = document.getElementById('diff-viewer-content');
+      if (state.diffMode === 'unified') {
+        viewer.innerHTML = `<div class="space-y-0.5">${diff.lines.map((row, idx) => {
+          const ln = String(idx + 1).padStart(2, '0');
+          if (row.type === 'add') {
+            return `<div class="flex rounded px-2 py-0.5 diff-line-add whitespace-pre"><span class="w-7 font-bold select-none tabular-nums">+${ln}</span><span>${escapeHtml(row.text)}</span></div>`;
+          }
+          if (row.type === 'del') {
+            return `<div class="flex rounded px-2 py-0.5 diff-line-del line-through whitespace-pre"><span class="w-7 font-bold select-none tabular-nums">-${ln}</span><span>${escapeHtml(row.text)}</span></div>`;
+          }
+          return `<div class="flex px-2 py-0.5 text-t-secondary whitespace-pre"><span class="w-7 text-t-muted select-none tabular-nums"> ${ln}</span><span>${escapeHtml(row.text)}</span></div>`;
+        }).join('')}</div>`;
+      } else {
+        const before = diff.lines.filter(l => l.type !== 'add');
+        const after = diff.lines.filter(l => l.type !== 'del');
+        viewer.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="rounded-xl surface-card p-3 space-y-0.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-t-crimson pb-1.5 mb-1 border-b hairline-border">Current Config</div>
+              ${before.map((l, i) => `
+                <div class="px-1.5 py-0.5 rounded whitespace-pre ${l.type === 'del' ? 'diff-line-del' : 'text-t-secondary'}">${String(i + 1).padStart(2, '0')}  ${escapeHtml(l.text)}</div>
+              `).join('')}
+            </div>
+            <div class="rounded-xl surface-card border-emerald-500/35 p-3 space-y-0.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-t-emerald pb-1.5 mb-1 border-b hairline-border">Patched Output</div>
+              ${after.map((l, i) => `
+                <div class="px-1.5 py-0.5 rounded whitespace-pre ${l.type === 'add' ? 'diff-line-add font-semibold' : 'text-t-secondary'}">${String(i + 1).padStart(2, '0')}  ${escapeHtml(l.text)}</div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      renderJvmReviewer();
+    }
+
+    // =========================================================================
+    // JVM & STARTUP FLAGS REVIEWER ENGINE
+    // =========================================================================
+    function scrollToJvmReviewer() {
+      const el = document.getElementById('jvm-flags-reviewer');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function syncJvmFromScenario(sc) {
+      if (!sc) return;
+      const ram = Number(sc.hostRamGb) || 16;
+      const snappedRam = [8, 12, 16, 24, 32].reduce((prev, curr) =>
+        Math.abs(curr - ram) < Math.abs(prev - ram) ? curr : prev
+      );
+      const jVer = sc.javaVersion === '17' ? '17' : sc.javaVersion === '23' ? '23' : '21';
+
+      state.jvm.javaVersion = jVer;
+      state.jvm.hostRamGb = snappedRam;
+      state.jvm.flags = sc.jvmFlags || 'java -Xms4G -Xmx16G -XX:+UseG1GC -jar paper.jar --nogui';
+      state.jvm.recCollector = (jVer !== '17' && snappedRam >= 12) ? 'zgc' : 'aikar';
+
+      const jSel = document.getElementById('jvm-java-select');
+      const rSel = document.getElementById('jvm-ram-select');
+      const txt = document.getElementById('jvm-flags-input');
+      if (jSel) jSel.value = state.jvm.javaVersion;
+      if (rSel) rSel.value = String(state.jvm.hostRamGb);
+      if (txt) txt.value = state.jvm.flags;
+    }
+
+    function updateJvmEnv(field, value) {
+      state.jvm[field] = value;
+      if (state.jvm.javaVersion === '17' && state.jvm.recCollector === 'zgc') {
+        state.jvm.recCollector = 'aikar';
+      }
+      renderJvmReviewer();
+    }
+
+    function setRecommendedCollector(collector) {
+      if (collector === 'zgc' && state.jvm.javaVersion === '17') {
+        showToast('Generational ZGC requires Java 21 or newer');
+        return;
+      }
+      state.jvm.recCollector = collector;
+      renderJvmReviewer();
+    }
+
+    function loadJvmPreset(preset) {
+      const ram = state.jvm.hostRamGb;
+      const heap = getRecommendedHeapGb(ram);
+      const jVer = state.jvm.javaVersion;
+
+      if (preset === 'unoptimized') {
+        state.jvm.flags = `java -Xms2G -Xmx${ram}G -XX:+UseParallelGC -jar paper-1.21.4.jar --nogui`;
+      } else if (preset === 'aikar') {
+        state.jvm.recCollector = 'aikar';
+        state.jvm.flags = buildRecommendedStartupCommand(jVer, ram, 'aikar');
+      } else if (preset === 'zgc') {
+        if (jVer === '17') {
+          state.jvm.javaVersion = '21';
+          document.getElementById('jvm-java-select').value = '21';
+        }
+        state.jvm.recCollector = 'zgc';
+        state.jvm.flags = buildRecommendedStartupCommand(state.jvm.javaVersion, ram, 'zgc');
+      }
+
+      document.getElementById('jvm-flags-input').value = state.jvm.flags;
+      renderJvmReviewer();
+      showToast(`Loaded ${preset === 'unoptimized' ? 'Unoptimized' : preset === 'aikar' ? "Aikar's G1GC" : 'Generational ZGC'} flags`);
+    }
+
+    function analyzeJvmInput(notify) {
+      state.jvm.flags = document.getElementById('jvm-flags-input').value || '';
+      renderJvmReviewer();
+      if (notify) showToast('Analyzed JVM startup flags');
+    }
+
+    function applyRecommendedToReviewer() {
+      const cmd = buildRecommendedStartupCommand(state.jvm.javaVersion, state.jvm.hostRamGb, state.jvm.recCollector);
+      state.jvm.flags = cmd;
+      document.getElementById('jvm-flags-input').value = cmd;
+      renderJvmReviewer();
+      showToast('Applied recommended flags into analyzer');
+    }
+
+    function copyRecommendedStartup() {
+      const cmd = buildRecommendedStartupCommand(state.jvm.javaVersion, state.jvm.hostRamGb, state.jvm.recCollector);
+      copyText(cmd, 'Copied recommended JVM startup command');
+    }
+
+    function parseJvmMemoryToGb(token) {
+      if (!token) return null;
+      const m = token.match(/^-Xm[sx](\d+(?:\.\d+)?)([kmgKMG]?)$/);
+      if (!m) return null;
+      const num = parseFloat(m[1]);
+      const unit = (m[2] || '').toUpperCase();
+      if (unit === 'G') return num;
+      if (unit === 'M') return Number((num / 1024).toFixed(2));
+      if (unit === 'K') return Number((num / (1024 * 1024)).toFixed(3));
+      return Number((num / (1024 * 1024 * 1024)).toFixed(3));
+    }
+
+    function getRecommendedHeapGb(hostRamGb) {
+      if (hostRamGb <= 8) return 6;
+      if (hostRamGb <= 12) return 10;
+      if (hostRamGb <= 16) return 14;
+      if (hostRamGb <= 24) return 21;
+      return hostRamGb - 4;
+    }
+
+    function buildRecommendedStartupCommand(javaVer, hostRamGb, collector) {
+      const heap = getRecommendedHeapGb(hostRamGb);
+      if (collector === 'zgc' && javaVer !== '17') {
+        const zGenFlag = javaVer === '21' ? ' -XX:+ZGenerational' : '';
+        return `java -Xms${heap}G -Xmx${heap}G -XX:+UseZGC${zGenFlag} -XX:+AlwaysPreTouch -XX:+DisableExplicitGC -XX:+PerfDisableSharedMem -jar server.jar --nogui`;
+      }
+
+      const g1New = heap >= 12 ? 40 : 30;
+      const g1MaxNew = heap >= 12 ? 50 : 40;
+      const g1Region = heap >= 12 ? '16M' : '8M';
+      const g1Reserve = heap >= 12 ? 15 : 20;
+      const ihops = heap >= 12 ? 20 : 15;
+
+      return `java -Xms${heap}G -Xmx${heap}G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1NewSizePercent=${g1New} -XX:G1MaxNewSizePercent=${g1MaxNew} -XX:G1HeapRegionSize=${g1Region} -XX:G1ReservePercent=${g1Reserve} -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=${ihops} -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -jar server.jar --nogui`;
+    }
+
+    function evaluateJvmFlags(rawFlags, javaVer, hostRamGb) {
+      const tokens = rawFlags.trim().split(/\s+/).filter(Boolean);
+      let xmsGb = null;
+      let xmxGb = null;
+      const hasG1 = tokens.includes('-XX:+UseG1GC');
+      const hasZgc = tokens.includes('-XX:+UseZGC');
+      const hasZGen = tokens.includes('-XX:+ZGenerational');
+      const hasPreTouch = tokens.includes('-XX:+AlwaysPreTouch');
+      const hasDisableExplicit = tokens.includes('-XX:+DisableExplicitGC');
+      const hasParallelRef = tokens.includes('-XX:+ParallelRefProcEnabled');
+      const hasLegacyGc = tokens.some(t =>
+        /^-XX:\+(UseConcMarkSweepGC|UseParallelGC|UseSerialGC)$/.test(t) || t === '-Xincgc' || t === '-d64'
+      );
+
+      tokens.forEach(tok => {
+        if (tok.startsWith('-Xms')) xmsGb = parseJvmMemoryToGb(tok);
+        if (tok.startsWith('-Xmx')) xmxGb = parseJvmMemoryToGb(tok);
+      });
+
+      const findings = [];
+
+      // 1. Conflicting or Legacy Anti-Patterns
+      if (hasG1 && hasZgc) {
+        findings.push({
+          severity: 'CRITICAL',
+          title: 'Conflicting Garbage Collectors (-XX:+UseG1GC + -XX:+UseZGC)',
+          detail: 'Mixing G1GC and ZGC flags causes the JVM to fail on startup or ignore collector tuning. Keep only one collector.'
+        });
+      } else if (hasLegacyGc) {
+        findings.push({
+          severity: 'CRITICAL',
+          title: 'Outdated / Throughput-Only Garbage Collector Detected',
+          detail: 'ParallelGC, CMS, or -Xincgc trigger multi-hundred-millisecond stop-the-world freezes on modern Minecraft versions. Switch to Generational ZGC or G1GC.'
+        });
+      }
+
+      // 2. Heap Balance (-Xms vs -Xmx) & OS Off-Heap Headroom
+      if (xmsGb === null || xmxGb === null) {
+        findings.push({
+          severity: 'WARNING',
+          title: 'Missing Explicit -Xms / -Xmx Heap Bounds',
+          detail: `Without matching -Xms and -Xmx flags, the JVM dynamically resizes memory during gameplay, causing sudden TPS drops. Set both to ${getRecommendedHeapGb(hostRamGb)}G.`
+        });
+      } else {
+        if (Math.abs(xmsGb - xmxGb) > 0.25) {
+          findings.push({
+            severity: 'CRITICAL',
+            title: `Mismatched Heap Bounds (-Xms${xmsGb}G vs -Xmx${xmxGb}G)`,
+            detail: `Expanding the heap from ${xmsGb}G toward ${xmxGb}G forces stop-the-world memory allocation pauses under player load. Match both at -Xms${getRecommendedHeapGb(hostRamGb)}G -Xmx${getRecommendedHeapGb(hostRamGb)}G.`
+          });
+        } else if (hostRamGb - xmxGb < 1.5) {
+          findings.push({
+            severity: 'WARNING',
+            title: `Low Off-Heap OS Headroom (-Xmx${xmxGb}G on ${hostRamGb}G Host)`,
+            detail: `Leaving less than 2 GB outside -Xmx risks Linux OOM-killer crashes because Netty buffers, native threads, and ZGC metadata live off-heap. Lower -Xmx to ${getRecommendedHeapGb(hostRamGb)}G.`
+          });
+        } else {
+          findings.push({
+            severity: 'OPTIMAL',
+            title: `Balanced Heap & Off-Heap Headroom (-Xms${xmsGb}G -Xmx${xmxGb}G)`,
+            detail: `Matched initial and max heap with ${(hostRamGb - xmxGb).toFixed(1)} GB reserved for Linux kernel, native Netty I/O, and GC overhead.`
+          });
+        }
+      }
+
+      // 3. Garbage Collector Fit
+      if (hasZgc) {
+        if (javaVer === '17') {
+          findings.push({
+            severity: 'CRITICAL',
+            title: 'Non-Generational ZGC on Java 17',
+            detail: 'Single-generation ZGC in Java 17 struggles with Minecraft’s high short-lived object allocation rate. Upgrade to Java 21+ with -XX:+ZGenerational or switch to Aikar’s G1GC.'
+          });
+        } else if (javaVer === '21' && !hasZGen) {
+          findings.push({
+            severity: 'WARNING',
+            title: 'Missing -XX:+ZGenerational on Java 21',
+            detail: 'Java 21 requires -XX:+ZGenerational alongside -XX:+UseZGC to enable generational collection and keep GC pauses below 1ms.'
+          });
+        } else {
+          findings.push({
+            severity: 'OPTIMAL',
+            title: `Generational ZGC Active (${javaVer === '21' ? 'Java 21' : 'Java 23+'})`,
+            detail: 'Concurrent generational collection eliminates multi-millisecond GC lag spikes even with large 12GB–32GB heaps.'
+          });
+        }
+      } else if (hasG1) {
+        if (javaVer !== '17' && hostRamGb >= 12) {
+          findings.push({
+            severity: 'WARNING',
+            title: `G1GC Active on ${hostRamGb} GB Java ${javaVer} Server`,
+            detail: hasParallelRef
+              ? 'Aikar’s G1GC is properly configured, though switching to Generational ZGC (-XX:+UseZGC) on Java 21+ with 12GB+ RAM can reduce GC pause spikes from ~100ms to <1ms.'
+              : 'Un-tuned G1GC without Aikar’s region/survivor flags often causes 100ms+ young-gen pauses. Apply Aikar’s flags or switch to Generational ZGC.'
+          });
+        } else if (hasParallelRef) {
+          findings.push({
+            severity: 'OPTIMAL',
+            title: "Aikar's Tuned G1GC Flags Detected",
+            detail: 'Well-suited for 8–12 GB heaps and Java 17/21 environments with parallel reference processing enabled.'
+          });
+        } else {
+          findings.push({
+            severity: 'WARNING',
+            title: 'Default Un-Tuned G1GC Detected',
+            detail: 'Missing -XX:+ParallelRefProcEnabled and young-generation sizing flags, increasing G1 evacuation pause times.'
+          });
+        }
+      } else if (!hasLegacyGc) {
+        findings.push({
+          severity: 'WARNING',
+          title: 'No Explicit Garbage Collector Specified',
+          detail: 'Add -XX:+UseZGC (Java 21+) or -XX:+UseG1GC so the JVM uses a predictable low-pause collector.'
+        });
+      }
+
+      // 4. Pre-Touch & Explicit GC Hygiene
+      if (hasPreTouch && hasDisableExplicit) {
+        findings.push({
+          severity: 'OPTIMAL',
+          title: 'Memory Pre-Touch & Explicit GC Guard Enabled',
+          detail: '-XX:+AlwaysPreTouch commits heap pages at boot and -XX:+DisableExplicitGC blocks plugins from forcing full System.gc() freezes.'
+        });
+      } else {
+        const missing = [];
+        if (!hasPreTouch) missing.push('-XX:+AlwaysPreTouch');
+        if (!hasDisableExplicit) missing.push('-XX:+DisableExplicitGC');
+        findings.push({
+          severity: 'WARNING',
+          title: `Missing Hygiene Flag${missing.length > 1 ? 's' : ''}: ${missing.join(' & ')}`,
+          detail: 'Adding -XX:+AlwaysPreTouch maps RAM pages at startup instead of mid-combat, and -XX:+DisableExplicitGC prevents plugins from triggering full stop-the-world GC.'
+        });
+      }
+
+      return { findings, xmsGb, xmxGb };
+    }
+
+    function renderJvmReviewer() {
+      const sc = SCENARIOS[state.scenarioKey];
+      const { javaVersion, hostRamGb, flags, recCollector } = state.jvm;
+      const { findings, xmsGb, xmxGb } = evaluateJvmFlags(flags, javaVersion, hostRamGb);
+
+      const issuesCount = findings.filter(f => f.severity !== 'OPTIMAL').length;
+      const overallBadge = document.getElementById('jvm-overall-badge');
+      if (issuesCount === 0) {
+        overallBadge.textContent = 'ALL CHECKS OPTIMAL';
+        overallBadge.className = 'px-2 py-0.5 rounded-full font-mono text-[10px] font-bold badge-emerald';
+      } else {
+        overallBadge.textContent = `${issuesCount} ISSUE${issuesCount > 1 ? 'S' : ''} DETECTED`;
+        overallBadge.className = 'px-2 py-0.5 rounded-full font-mono text-[10px] font-bold badge-crimson';
+      }
+
+      document.getElementById('jvm-parsed-summary').textContent =
+        `Xms ${xmsGb !== null ? xmsGb + 'G' : 'unset'} • Xmx ${xmxGb !== null ? xmxGb + 'G' : 'unset'}`;
+      document.getElementById('jvm-telemetry-note').textContent =
+        `Captured: ${sc.gcType} max pause ${sc.gcPause} • Heap ${sc.heapUsedGb}/${sc.heapMaxGb} GB`;
+
+      const sevStyles = {
+        CRITICAL: { badge: 'badge-crimson', border: 'border-red-500/35' },
+        WARNING: { badge: 'badge-gold', border: 'border-amber-500/35' },
+        OPTIMAL: { badge: 'badge-emerald', border: 'border-emerald-500/35' }
+      };
+
+      document.getElementById('jvm-diagnostics-list').innerHTML = findings.map(item => {
+        const st = sevStyles[item.severity] || sevStyles.WARNING;
+        return `
+          <div class="surface-inset p-3.5 ${st.border} space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-t-primary">${escapeHtml(item.title)}</span>
+              <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold ${st.badge} shrink-0">${item.severity}</span>
+            </div>
+            <p class="text-xs text-t-secondary leading-relaxed">${escapeHtml(item.detail)}</p>
+          </div>
+        `;
+      }).join('');
+
+      // Recommended collector buttons & command output
+      const zgcBtn = document.getElementById('jvm-col-zgc');
+      const aikarBtn = document.getElementById('jvm-col-aikar');
+      zgcBtn.className = recCollector === 'zgc'
+        ? 'px-2.5 py-1 rounded-md btn-gold transition'
+        : 'px-2.5 py-1 rounded-md text-t-secondary hover:text-t-primary transition';
+      aikarBtn.className = recCollector === 'aikar'
+        ? 'px-2.5 py-1 rounded-md btn-gold transition'
+        : 'px-2.5 py-1 rounded-md text-t-secondary hover:text-t-primary transition';
+
+      const recHeap = getRecommendedHeapGb(hostRamGb);
+      const offHeap = hostRamGb - recHeap;
+      document.getElementById('jvm-rec-heap-pill').textContent = `-Xms${recHeap}G -Xmx${recHeap}G`;
+      document.getElementById('jvm-rec-rationale').textContent = recCollector === 'zgc'
+        ? `Generational ZGC on Java ${javaVersion} with ${offHeap} GB off-heap headroom (<1ms GC pauses).`
+        : `Aikar's Tuned G1GC for Java ${javaVersion} with ${offHeap} GB off-heap Linux & Netty headroom.`;
+      document.getElementById('jvm-recommended-cmd').textContent =
+        buildRecommendedStartupCommand(javaVersion, hostRamGb, recCollector);
+    }
+
+    function getUserConfigVal(file, dottedPath, leafKey, fallback) {
+      const entry = state.userConfigs[file];
+      if (!entry) return fallback;
+      if (entry.parsed[dottedPath] !== undefined) return entry.parsed[dottedPath];
+      if (entry.parsed[leafKey] !== undefined) return entry.parsed[leafKey];
+      return fallback;
+    }
+
+    function computeFileDiff(file) {
+      const e = state.rulesEnabled;
+      const gm = state.gamemodeKey;
+      const num = state.numeric;
+
+      if (file === 'paper-world-defaults.yml') {
+        const curPoi = getUserConfigVal(file, 'entities.behavior.villager.acquire-poi-for-stuck-entity', 'acquire-poi-for-stuck-entity', '60');
+        const curDespawn = getUserConfigVal(file, 'entities.spawning.alt-item-despawn-rate.enabled', 'enabled', 'false');
+        const curHopper = getUserConfigVal(file, 'hopper.disable-move-event', 'disable-move-event', 'false');
+        const targetPoi = gm === 'skyblock' ? '300' : '180';
+        const cobbleTicks = gm === 'skyblock' ? '600' : '1200';
+
+        return {
+          path: 'config/paper-world-defaults.yml',
+          lines: [
+            { type: 'ctx', text: 'entities:' },
+            { type: 'ctx', text: '  behavior:' },
+            { type: 'ctx', text: '    villager:' },
+            ...(e.villager_poi && curPoi !== targetPoi
+              ? [
+                  { type: 'del', text: `      acquire-poi-for-stuck-entity: ${curPoi}` },
+                  { type: 'add', text: `      acquire-poi-for-stuck-entity: ${targetPoi}` }
+                ]
+              : [{ type: 'ctx', text: `      acquire-poi-for-stuck-entity: ${curPoi}` }]),
+            { type: 'ctx', text: '  spawning:' },
+            ...(e.alt_despawn && curDespawn !== 'true'
+              ? [
+                  { type: 'del', text: `    alt-item-despawn-rate.enabled: ${curDespawn}` },
+                  { type: 'add', text: '    alt-item-despawn-rate.enabled: true' },
+                  { type: 'add', text: `    alt-item-despawn-rate.items.cobblestone: ${cobbleTicks}` }
+                ]
+              : [{ type: 'ctx', text: `    alt-item-despawn-rate.enabled: ${curDespawn}` }]),
+            { type: 'ctx', text: 'hopper:' },
+            ...(e.hopper_move && curHopper !== 'true'
+              ? [
+                  { type: 'del', text: `  disable-move-event: ${curHopper}` },
+                  { type: 'add', text: '  disable-move-event: true' }
+                ]
+              : [{ type: 'ctx', text: `  disable-move-event: ${curHopper}` }])
+          ]
+        };
+      }
+
+      if (file === 'spigot.yml') {
+        const curAnimals = getUserConfigVal(file, 'world-settings.default.entity-activation-range.animals', 'animals', '32');
+        const curMonsters = getUserConfigVal(file, 'world-settings.default.entity-activation-range.monsters', 'monsters', '32');
+        const curMerge = getUserConfigVal(file, 'world-settings.default.merge-radius.item', 'item', '2.5');
+        const newAnimals = gm === 'skyblock' ? '12' : '16';
+        const newMonsters = gm === 'skyblock' ? '16' : '24';
+        const newMerge = gm === 'skyblock' ? '5.0' : '3.5';
+
+        return {
+          path: 'spigot.yml',
+          lines: [
+            { type: 'ctx', text: 'world-settings.default:' },
+            ...(e.ear_tune
+              ? [
+                  { type: 'del', text: `  entity-activation-range.animals: ${curAnimals}` },
+                  { type: 'add', text: `  entity-activation-range.animals: ${newAnimals}` },
+                  { type: 'del', text: `  entity-activation-range.monsters: ${curMonsters}` },
+                  { type: 'add', text: `  entity-activation-range.monsters: ${newMonsters}` }
+                ]
+              : [
+                  { type: 'ctx', text: `  entity-activation-range.animals: ${curAnimals}` },
+                  { type: 'ctx', text: `  entity-activation-range.monsters: ${curMonsters}` }
+                ]),
+            ...(e.merge_items && curMerge !== newMerge
+              ? [
+                  { type: 'del', text: `  merge-radius.item: ${curMerge}` },
+                  { type: 'add', text: `  merge-radius.item: ${newMerge}` }
+                ]
+              : [{ type: 'ctx', text: `  merge-radius.item: ${curMerge}` }])
+          ]
+        };
+      }
+
+      if (file === 'bukkit.yml') {
+        const curMonsters = getUserConfigVal(file, 'spawn-limits.monsters', 'monsters', '70');
+        const curAmbient = getUserConfigVal(file, 'spawn-limits.ambient', 'ambient', '15');
+        const newMonsters = String(num.monsterCap);
+
+        return {
+          path: 'bukkit.yml',
+          lines: [
+            { type: 'ctx', text: 'spawn-limits:' },
+            ...(curMonsters !== newMonsters
+              ? [
+                  { type: 'del', text: `  monsters: ${curMonsters}` },
+                  { type: 'add', text: `  monsters: ${newMonsters}` }
+                ]
+              : [{ type: 'ctx', text: `  monsters: ${curMonsters}` }]),
+            ...(e.ear_tune && curAmbient !== '1'
+              ? [
+                  { type: 'del', text: `  ambient: ${curAmbient}` },
+                  { type: 'add', text: '  ambient: 1' }
+                ]
+              : [{ type: 'ctx', text: `  ambient: ${curAmbient}` }]),
+            { type: 'ctx', text: 'ticks-per:' },
+            { type: 'ctx', text: '  animal-spawns: 400' }
+          ]
+        };
+      }
+
+      if (file === 'purpur.yml') {
+        const curLob = getUserConfigVal(file, 'world-settings.default.mobs.villager.lobotomize.enabled', 'enabled', 'false');
+        return {
+          path: 'config/purpur.yml',
+          lines: [
+            { type: 'ctx', text: 'world-settings.default.mobs.villager:' },
+            ...(e.villager_poi && curLob !== 'true'
+              ? [
+                  { type: 'del', text: `  lobotomize.enabled: ${curLob}` },
+                  { type: 'add', text: '  lobotomize.enabled: true' },
+                  { type: 'add', text: '  lobotomize.check-interval: 100' }
+                ]
+              : [{ type: 'ctx', text: `  lobotomize.enabled: ${curLob}` }])
+          ]
+        };
+      }
+
+      const curSim = getUserConfigVal(file, 'simulation-distance', 'simulation-distance', '10');
+      const curView = getUserConfigVal(file, 'view-distance', 'view-distance', '10');
+      const curSync = getUserConfigVal(file, 'sync-chunk-writes', 'sync-chunk-writes', 'true');
+      const newSim = String(num.simDist);
+      const newView = String(num.viewDist);
+
+      return {
+        path: 'server.properties',
+        lines: [
+          ...(curSim !== newSim
+            ? [{ type: 'del', text: `simulation-distance=${curSim}` }, { type: 'add', text: `simulation-distance=${newSim}` }]
+            : [{ type: 'ctx', text: `simulation-distance=${curSim}` }]),
+          ...(curView !== newView
+            ? [{ type: 'del', text: `view-distance=${curView}` }, { type: 'add', text: `view-distance=${newView}` }]
+            : [{ type: 'ctx', text: `view-distance=${curView}` }]),
+          ...(curSync !== 'false'
+            ? [{ type: 'del', text: `sync-chunk-writes=${curSync}` }, { type: 'add', text: 'sync-chunk-writes=false' }]
+            : [{ type: 'ctx', text: 'sync-chunk-writes=false' }]),
+          { type: 'ctx', text: 'network-compression-threshold=256' }
+        ]
+      };
+    }
+
+    function getPatchedFileContent(file) {
+      return computeFileDiff(file).lines.filter(l => l.type !== 'del').map(l => l.text).join('\n') + '\n';
+    }
+
+    function copyCurrentFile() {
+      copyText(getPatchedFileContent(state.yamlFile), `Copied patched ${state.yamlFile}`);
+    }
+
+    // =========================================================================
+    // IMPORT DATA MODAL: PROTOBUF + GZIP + URL FETCHER + CONFIG UPLOADER
+    // =========================================================================
+    function openImportModal() {
+      const m = document.getElementById('import-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeImportModal() {
+      const m = document.getElementById('import-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function handleDragOver(e, elId) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById(elId).classList.add('border-amber-500');
+    }
+
+    function handleDragLeave(e, elId) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById(elId).classList.remove('border-amber-500');
+    }
+
+    function handleSparkFileDrop(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('spark-drop-area').classList.remove('border-amber-500');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        processSparkArchive(e.dataTransfer.files[0]);
+      }
+    }
+
+    function handleSparkFileSelect(e) {
+      if (e.target.files && e.target.files[0]) {
+        processSparkArchive(e.target.files[0]);
+        e.target.value = '';
+      }
+    }
+
+    async function processSparkArchive(file) {
+      const titleEl = document.getElementById('spark-drop-title');
+      titleEl.textContent = `Decoding ${file.name}...`;
+      try {
+        const buf = await file.arrayBuffer();
+        const decodedScenario = await decodeSparkArrayBuffer(buf, file.name);
+        activateImportedScenario(decodedScenario, file.name);
+        titleEl.innerHTML = `Loaded <span class="text-t-emerald">${escapeHtml(file.name)}</span> — drop another file anytime`;
+        closeImportModal();
+        showToast(`Decoded ${file.name}`);
+      } catch (err) {
+        titleEl.textContent = `Could not parse ${file.name} — verify valid Spark archive`;
+        showToast(`Parse error: ${err.message || 'Invalid Spark file'}`);
+      }
+    }
+
+    function activateImportedScenario(sc, sourceLabel) {
+      const key = `imp_${Date.now().toString(36)}`;
+      SCENARIOS[key] = sc;
+      const sel = document.getElementById('profile-selector');
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = sc.label;
+      sel.appendChild(opt);
+      sel.value = key;
+
+      if (sc.autoGamemode && GAMEMODES[sc.autoGamemode]) {
+        applyGamemode(sc.autoGamemode);
+      }
+      state.importedBannerText = `Imported Spark report: ${sourceLabel} (${sc.subtitle})`;
+      selectScenario(key);
+    }
+
+    async function fetchLiveSparkUrl() {
+      const btn = document.getElementById('spark-fetch-btn');
+      const fb = document.getElementById('spark-fetch-feedback');
+      const raw = (document.getElementById('spark-url-field').value || '').trim();
+      const match = raw.match(/spark\.lucko\.me\/([a-zA-Z0-9_-]+)/);
+      const code = match ? match[1] : raw.replace(/[^a-zA-Z0-9_-]/g, '');
+
+      if (!code) {
+        showToast('Enter a valid spark.lucko.me link or ID');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Fetching...';
+      fb.classList.remove('hidden');
+
+      const rawJsonUrl = `https://spark.lucko.me/${code}?raw=1&full=true`;
+      const binUrl = `https://spark-usercontent.lucko.me/${code}`;
+      const routes = [
+        { name: 'Direct spark-usercontent binary', url: binUrl, kind: 'bin' },
+        { name: 'Direct spark.lucko.me JSON', url: rawJsonUrl, kind: 'json' },
+        { name: 'corsproxy.io fallback', url: `https://corsproxy.io/?${encodeURIComponent(rawJsonUrl)}`, kind: 'json' },
+        { name: 'allorigins.win fallback', url: `https://api.allorigins.win/raw?url=${encodeURIComponent(rawJsonUrl)}`, kind: 'json' }
+      ];
+
+      let result = null;
+      for (const r of routes) {
+        fb.textContent = `Trying ${r.name} for #${code}...`;
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 6000);
+          const res = await fetch(r.url, { signal: ctrl.signal });
+          clearTimeout(t);
+          if (!res.ok) continue;
+
+          if (r.kind === 'bin') {
+            const ab = await res.arrayBuffer();
+            if (ab.byteLength > 16) result = await decodeSparkArrayBuffer(ab, `${code}.sparkprofile`);
+          } else {
+            const txt = await res.text();
+            if (txt && txt.trim().startsWith('{')) {
+              const json = JSON.parse(txt);
+              if (json && (json.metadata || json.threads || json.platformStatistics)) {
+                result = buildScenarioFromJson(json, `${code}.json`);
+              }
+            }
+          }
+          if (result) break;
+        } catch (_) {}
+      }
+
+      if (result) {
+        fb.textContent = `Successfully fetched and decoded #${code}.`;
+        activateImportedScenario(result, `spark.lucko.me/${code}`);
+        closeImportModal();
+        showToast(`Fetched live profile #${code}`);
+      } else {
+        fb.textContent = `Could not reach spark.lucko.me/${code} due to browser CORS/network limits. Drop the .sparkprofile file above to decode offline.`;
+        showToast('CORS blocked remote fetch — use local .sparkprofile upload');
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Fetch & Analyze';
+    }
+
+    function handleConfigFileDrop(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('cfg-drop-area').classList.remove('border-amber-500');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        ingestConfigFiles(Array.from(e.dataTransfer.files));
+      }
+    }
+
+    function handleConfigFileSelect(e) {
+      if (e.target.files && e.target.files.length > 0) {
+        ingestConfigFiles(Array.from(e.target.files));
+        e.target.value = '';
+      }
+    }
+
+    async function ingestConfigFiles(files) {
+      let count = 0;
+      for (const f of files) {
+        if (f.name.toLowerCase().endsWith('.zip')) {
+          const ab = await f.arrayBuffer();
+          const entries = extractStoredZipEntries(new Uint8Array(ab));
+          for (const [name, content] of Object.entries(entries)) {
+            if (storeSingleConfig(name, content)) count++;
+          }
+        } else {
+          const txt = await f.text();
+          if (storeSingleConfig(f.name, txt)) count++;
+        }
+      }
+
+      if (count > 0) {
+        const names = Object.keys(state.userConfigs);
+        document.getElementById('cfg-drop-title').textContent = `Loaded ${names.length} config(s): ${names.join(', ')}`;
+        document.getElementById('reset-configs-btn').classList.remove('hidden');
+        state.importedBannerText = `Comparing diffs against your uploaded configs (${names.join(', ')})`;
+        renderHeaderAndBanner();
+        renderOptimizationsView();
+        showToast(`Loaded ${count} server config file(s)`);
+      } else {
+        showToast('No supported paper-world-defaults, spigot, bukkit, purpur, or server.properties files found');
+      }
+    }
+
+    function storeSingleConfig(filename, content) {
+      const base = filename.split('/').pop().toLowerCase();
+      let target = null;
+      if (base.includes('paper-world')) target = 'paper-world-defaults.yml';
+      else if (base === 'spigot.yml') target = 'spigot.yml';
+      else if (base === 'bukkit.yml') target = 'bukkit.yml';
+      else if (base === 'purpur.yml') target = 'purpur.yml';
+      else if (base === 'server.properties') target = 'server.properties';
+      if (!target) return false;
+
+      state.userConfigs[target] = {
+        raw: content,
+        parsed: target === 'server.properties' ? parseProperties(content) : parseYamlFlat(content)
+      };
+      return true;
+    }
+
+    function clearUserConfigs() {
+      state.userConfigs = {};
+      state.importedBannerText = '';
+      document.getElementById('cfg-drop-title').textContent = 'Drop paper-world-defaults.yml, spigot.yml, bukkit.yml, purpur.yml, server.properties, or .zip';
+      document.getElementById('reset-configs-btn').classList.add('hidden');
+      renderHeaderAndBanner();
+      renderOptimizationsView();
+      showToast('Cleared uploaded configs');
+    }
+
+    function parseProperties(text) {
+      const out = {};
+      text.split(/\r?\n/).forEach(line => {
+        const t = line.trim();
+        if (!t || t.startsWith('#')) return;
+        const eq = t.indexOf('=');
+        if (eq > 0) out[t.slice(0, eq).trim()] = t.slice(eq + 1).trim();
+      });
+      return out;
+    }
+
+    function parseYamlFlat(text) {
+      const out = {};
+      const stack = [];
+      text.split(/\r?\n/).forEach(raw => {
+        const clean = raw.replace(/\s+#.*$/, '');
+        if (!clean.trim() || clean.trim().startsWith('#')) return;
+        const indent = clean.search(/\S/);
+        const t = clean.trim();
+        const colon = t.indexOf(':');
+        if (colon <= 0) return;
+        const key = t.slice(0, colon).trim();
+        const val = t.slice(colon + 1).trim();
+        while (stack.length && stack[stack.length - 1].indent >= indent) stack.pop();
+        stack.push({ indent, key });
+        if (val !== '') {
+          out[stack.map(s => s.key).join('.')] = val;
+          out[key] = val;
+        }
+      });
+      return out;
+    }
+
+    function extractStoredZipEntries(u8) {
+      const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      const dec = new TextDecoder('utf-8');
+      const files = {};
+      let pos = 0;
+      while (pos + 30 <= u8.length) {
+        if (view.getUint32(pos, true) !== 0x04034b50) break;
+        const method = view.getUint16(pos + 8, true);
+        const size = view.getUint32(pos + 18, true);
+        const nLen = view.getUint16(pos + 26, true);
+        const eLen = view.getUint16(pos + 28, true);
+        const name = dec.decode(u8.subarray(pos + 30, pos + 30 + nLen));
+        const start = pos + 30 + nLen + eLen;
+        const end = start + size;
+        if (method === 0 && end <= u8.length) files[name] = dec.decode(u8.subarray(start, end));
+        pos = end;
+      }
+      return files;
+    }
+
+    // =========================================================================
+    // CLIENT-SIDE PROTOBUF + GZIP SPARK DECODER & SAMPLE GENERATOR
+    // =========================================================================
+    async function maybeGunzip(ab) {
+      const u8 = new Uint8Array(ab);
+      if (u8.length >= 2 && u8[0] === 0x1f && u8[1] === 0x8b) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('Gzip DecompressionStream not supported');
+        const ds = new DecompressionStream('gzip');
+        const out = await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer();
+        return new Uint8Array(out);
+      }
+      return u8;
+    }
+
+    async function decodeSparkArrayBuffer(ab, filename) {
+      const bytes = await maybeGunzip(ab);
+      let i = 0;
+      while (i < bytes.length && (bytes[i] === 32 || bytes[i] === 10 || bytes[i] === 13 || bytes[i] === 9)) i++;
+      if (bytes[i] === 123 || bytes[i] === 91) {
+        return buildScenarioFromJson(JSON.parse(new TextDecoder('utf-8').decode(bytes)), filename);
+      }
+      return decodeSparkProtobufBytes(bytes, filename);
+    }
+
+    class WireReader {
+      constructor(u8) {
+        this.buf = u8;
+        this.view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+        this.pos = 0;
+      }
+      eof() { return this.pos >= this.buf.length; }
+      varintBig() {
+        let res = 0n, shift = 0n;
+        while (this.pos < this.buf.length) {
+          const b = BigInt(this.buf[this.pos++]);
+          res |= (b & 0x7fn) << shift;
+          if ((b & 0x80n) === 0n) return res;
+          shift += 7n;
+        }
+        return res;
+      }
+      varint() { return Number(this.varintBig()); }
+      tag() {
+        if (this.eof()) return null;
+        const k = this.varint();
+        return { field: k >>> 3, wire: k & 0x07 };
+      }
+      bytes() {
+        const len = this.varint();
+        const s = this.pos;
+        this.pos = Math.min(this.buf.length, s + len);
+        return this.buf.subarray(s, this.pos);
+      }
+      str() { return new TextDecoder('utf-8').decode(this.bytes()); }
+      f64() { const v = this.view.getFloat64(this.pos, true); this.pos += 8; return v; }
+      skip(w) {
+        if (w === 0) this.varintBig();
+        else if (w === 1) this.pos += 8;
+        else if (w === 2) this.pos += this.varint();
+        else if (w === 5) this.pos += 4;
+        else this.pos = this.buf.length;
+      }
+    }
+
+    class WireWriter {
+      constructor() { this.out = []; }
+      varint(val) {
+        let v = BigInt(val);
+        while (v >= 0x80n) {
+          this.out.push(Number((v & 0x7fn) | 0x80n));
+          v >>= 7n;
+        }
+        this.out.push(Number(v));
+      }
+      tag(f, w) { this.varint((f << 3) | w); }
+      str(f, s) {
+        if (!s) return;
+        const b = new TextEncoder().encode(s);
+        this.tag(f, 2);
+        this.varint(b.length);
+        for (let i = 0; i < b.length; i++) this.out.push(b[i]);
+      }
+      u64(f, v) {
+        if (v === undefined || v === null) return;
+        this.tag(f, 0);
+        this.varint(v);
+      }
+      f64(f, n) {
+        if (n === undefined || n === null) return;
+        this.tag(f, 1);
+        const ab = new ArrayBuffer(8);
+        new DataView(ab).setFloat64(0, n, true);
+        const u8 = new Uint8Array(ab);
+        for (let i = 0; i < 8; i++) this.out.push(u8[i]);
+      }
+      msg(f, writer) {
+        const b = writer.toU8();
+        this.tag(f, 2);
+        this.varint(b.length);
+        for (let i = 0; i < b.length; i++) this.out.push(b[i]);
+      }
+      toU8() { return new Uint8Array(this.out); }
+    }
+
+    function decodeSparkProtobufBytes(bytes, filename) {
+      const lower = filename.toLowerCase();
+      const isHeap = lower.endsWith('.sparkheap');
+      const meta = {
+        platform: { name: 'Paper', version: '1.21.4', mc: '1.21.4' },
+        tps: { m1: 0, m5: 0, m15: 0 },
+        mspt: { med: 0, p95: 0 },
+        gc: { count: 0, ms: 0 },
+        mem: { used: 0, max: 0 },
+        world: { entities: 0, tiles: 0, chunks: 0 },
+        sys: { threads: 0, cpu: '', java: '21', jvmFlags: '' },
+        sources: []
+      };
+      const threads = [];
+      const classSources = {};
+      const heapEntries = [];
+
+      const r = new WireReader(bytes);
+      while (!r.eof()) {
+        const t = r.tag();
+        if (!t) break;
+        if (t.field === 1 && t.wire === 2) readMetaProto(r.bytes(), meta);
+        else if (t.field === 2 && t.wire === 2) {
+          const item = r.bytes();
+          if (isHeap) heapEntries.push(readHeapEntryProto(item));
+          else threads.push(readNodeProto(item, 0));
+        } else if (t.field === 3 && t.wire === 2) {
+          const kv = readMapProto(r.bytes());
+          if (kv.k) classSources[kv.k] = kv.v;
+        } else r.skip(t.wire);
+      }
+
+      return buildScenarioObject({ filename, meta, threads, classSources, heapEntries });
+    }
+
+    function readMetaProto(bytes, meta) {
+      const r = new WireReader(bytes);
+      while (!r.eof()) {
+        const t = r.tag();
+        if (!t) break;
+        if (t.field === 5 && t.wire === 2) {
+          const pr = new WireReader(r.bytes());
+          while (!pr.eof()) {
+            const pt = pr.tag();
+            if (!pt) break;
+            if (pt.field === 1 && pt.wire === 2) meta.platform.name = pr.str();
+            else if (pt.field === 2 && pt.wire === 2) meta.platform.version = pr.str();
+            else if (pt.field === 3 && pt.wire === 2) meta.platform.mc = pr.str();
+            else pr.skip(pt.wire);
+          }
+        } else if (t.field === 6 && t.wire === 2) {
+          const sr = new WireReader(r.bytes());
+          while (!sr.eof()) {
+            const st = sr.tag();
+            if (!st) break;
+            if (st.field === 1 && st.wire === 2) {
+              const mr = new WireReader(sr.bytes());
+              while (!mr.eof()) {
+                const mt = mr.tag();
+                if (!mt) break;
+                if (mt.field === 1 && mt.wire === 2) {
+                  const hr = new WireReader(mr.bytes());
+                  while (!hr.eof()) {
+                    const ht = hr.tag();
+                    if (!ht) break;
+                    if (ht.field === 1 && ht.wire === 0) meta.mem.used = hr.varint();
+                    else if (ht.field === 4 && ht.wire === 0) meta.mem.max = hr.varint();
+                    else hr.skip(ht.wire);
+                  }
+                } else mr.skip(mt.wire);
+              }
+            } else if (st.field === 2 && st.wire === 2) {
+              const gr = new WireReader(sr.bytes());
+              while (!gr.eof()) {
+                const gt = gr.tag();
+                if (!gt) break;
+                if (gt.field === 2 && gt.wire === 2) {
+                  const ir = new WireReader(gr.bytes());
+                  while (!ir.eof()) {
+                    const it = ir.tag();
+                    if (!it) break;
+                    if (it.field === 1 && it.wire === 0) meta.gc.count += ir.varint();
+                    else if (it.field === 2 && it.wire === 0) meta.gc.ms += ir.varint();
+                    else ir.skip(it.wire);
+                  }
+                } else if (gt.field === 1 && gt.wire === 0) meta.gc.count += gr.varint();
+                else if (gt.field === 2 && gt.wire === 0) meta.gc.ms += gr.varint();
+                else gr.skip(gt.wire);
+              }
+            } else if (st.field === 3 && st.wire === 2) {
+              const tr = new WireReader(sr.bytes());
+              while (!tr.eof()) {
+                const tt = tr.tag();
+                if (!tt) break;
+                if (tt.field === 1 && tt.wire === 1) meta.tps.m1 = tr.f64();
+                else if (tt.field === 2 && tt.wire === 1) meta.tps.m5 = tr.f64();
+                else if (tt.field === 3 && tt.wire === 1) meta.tps.m15 = tr.f64();
+                else tr.skip(tt.wire);
+              }
+            } else if (st.field === 4 && st.wire === 2) {
+              const mr = new WireReader(sr.bytes());
+              while (!mr.eof()) {
+                const mt = mr.tag();
+                if (!mt) break;
+                if (mt.field === 1 && mt.wire === 2) {
+                  const ir = new WireReader(mr.bytes());
+                  while (!ir.eof()) {
+                    const it = ir.tag();
+                    if (!it) break;
+                    if (it.field === 2 && it.wire === 1) meta.mspt.med = ir.f64();
+                    else if (it.field === 3 && it.wire === 1) meta.mspt.p95 = ir.f64();
+                    else ir.skip(it.wire);
+                  }
+                } else mr.skip(mt.wire);
+              }
+            } else if (st.field === 6 && st.wire === 2) {
+              const wr = new WireReader(sr.bytes());
+              while (!wr.eof()) {
+                const wt = wr.tag();
+                if (!wt) break;
+                if (wt.field === 1 && wt.wire === 0) meta.world.entities = wr.varint();
+                else if (wt.field === 2 && wt.wire === 0) meta.world.tiles = wr.varint();
+                else if (wt.field === 3 && wt.wire === 0) meta.world.chunks = wr.varint();
+                else wr.skip(wt.wire);
+              }
+            } else sr.skip(st.wire);
+          }
+        } else if (t.field === 7 && t.wire === 2) {
+          const sysr = new WireReader(r.bytes());
+          while (!sysr.eof()) {
+            const syst = sysr.tag();
+            if (!syst) break;
+            if (syst.field === 3 && syst.wire === 2) {
+              const jr = new WireReader(sysr.bytes());
+              while (!jr.eof()) {
+                const jt = jr.tag();
+                if (!jt) break;
+                if (jt.field === 1 && jt.wire === 2) meta.sys.java = jr.str();
+                else if (jt.field === 4 && jt.wire === 2) meta.sys.jvmFlags = jr.str();
+                else jr.skip(jt.wire);
+              }
+            } else sysr.skip(syst.wire);
+          }
+        } else if (t.field === 8 && t.wire === 2) {
+          const plr = new WireReader(r.bytes());
+          const src = { name: '', version: '' };
+          while (!plr.eof()) {
+            const plt = plr.tag();
+            if (!plt) break;
+            if (plt.field === 1 && plt.wire === 2) src.name = plr.str();
+            else if (plt.field === 2 && plt.wire === 2) src.version = plr.str();
+            else plr.skip(plt.wire);
+          }
+          if (src.name) meta.sources.push(src);
+        } else r.skip(t.wire);
+      }
+    }
+
+    function readNodeProto(bytes, depth) {
+      const r = new WireReader(bytes);
+      let name = '', method = '', line = 0, time = 0;
+      const children = [], times = [];
+      while (!r.eof()) {
+        const t = r.tag();
+        if (!t) break;
+        if (t.field === 1 && t.wire === 2) name = r.str();
+        else if (t.field === 2 && t.wire === 2) method = r.str();
+        else if (t.field === 3 && t.wire === 1) time = r.f64();
+        else if (t.field === 4 && t.wire === 2 && depth < 14) children.push(readNodeProto(r.bytes(), depth + 1));
+        else if (t.field === 5 && t.wire === 2) {
+          const pr = new WireReader(r.bytes());
+          while (!pr.eof()) times.push(pr.f64());
+        } else if (t.field === 5 && t.wire === 1) times.push(r.f64());
+        else if (t.field === 6 && t.wire === 0) line = r.varint();
+        else r.skip(t.wire);
+      }
+      if (!time && times.length) time = times.reduce((a, b) => a + b, 0);
+      const label = method ? `${name}.${method}()${line > 0 ? ':' + line : ''}` : (name || 'frame');
+      return { name: label, time, children, times };
+    }
+
+    function readHeapEntryProto(bytes) {
+      const r = new WireReader(bytes);
+      let order = 0, instances = 0, size = 0, type = '';
+      while (!r.eof()) {
+        const t = r.tag();
+        if (!t) break;
+        if (t.field === 1 && t.wire === 0) order = r.varint();
+        else if (t.field === 2 && t.wire === 0) instances = r.varint();
+        else if (t.field === 3 && t.wire === 0) size = r.varint();
+        else if (t.field === 4 && t.wire === 2) type = r.str();
+        else r.skip(t.wire);
+      }
+      return { order, instances, size, type };
+    }
+
+    function readMapProto(bytes) {
+      const r = new WireReader(bytes);
+      let k = '', v = '';
+      while (!r.eof()) {
+        const t = r.tag();
+        if (!t) break;
+        if (t.field === 1 && t.wire === 2) k = r.str();
+        else if (t.field === 2 && t.wire === 2) v = r.str();
+        else r.skip(t.wire);
+      }
+      return { k, v };
+    }
+
+    function buildScenarioFromJson(json, filename) {
+      const raw = json.metadata || json;
+      const ps = raw.platformStatistics || {};
+      const ss = raw.systemStatistics || {};
+      const pl = raw.platform || {};
+      const meta = {
+        platform: { name: pl.name || 'Paper', version: pl.version || '1.21.4', mc: pl.minecraftVersion || '1.21.4' },
+        tps: { m1: ps.tps?.last1m || 17.4, m5: ps.tps?.last5m || 18.1, m15: ps.tps?.last15m || 18.9 },
+        mspt: { med: ps.mspt?.last1m?.median || 56.8, p95: ps.mspt?.last1m?.percentile95 || 69.2 },
+        gc: { count: 3, ms: 290 },
+        mem: { used: ps.memory?.heap?.used || 10.4 * 1073741824, max: ps.memory?.heap?.max || 16 * 1073741824 },
+        world: { entities: ps.world?.totalEntities || 1620, tiles: ps.world?.totalTileEntities || 3800, chunks: ps.world?.totalChunks || 4100 },
+        sys: {
+          threads: 16,
+          cpu: ss.cpu?.modelName || 'Server CPU',
+          java: ss.java?.version || '21.0.5',
+          jvmFlags: ss.jvm?.flags || ''
+        },
+        sources: Array.isArray(raw.sources) ? raw.sources : []
+      };
+
+      const mapNode = n => ({
+        name: n.methodName ? `${n.className || n.name}.${n.methodName}()${n.lineNumber ? ':' + n.lineNumber : ''}` : (n.name || 'frame'),
+        time: typeof n.time === 'number' ? n.time : Array.isArray(n.times) ? n.times.reduce((a, b) => a + b, 0) : 0,
+        children: Array.isArray(n.children) ? n.children.map(mapNode) : [],
+        times: Array.isArray(n.times) ? n.times : []
+      });
+
+      const threads = Array.isArray(json.threads) ? json.threads.map(mapNode) : [];
+      return buildScenarioObject({ filename, meta, threads, classSources: json.classSources || {}, heapEntries: [] });
+    }
+
+    function buildScenarioObject({ filename, meta, threads, classSources, heapEntries }) {
+      const serverThread = threads.find(t => /server thread/i.test(t.name)) || threads[0] || null;
+      const totalTime = serverThread && serverThread.time > 0 ? serverThread.time : 10000;
+
+      let entT = 0, hopT = 0, chkT = 0, plgT = 0;
+      const pluginTotals = {};
+      const pluginMethods = {};
+
+      function walk(node) {
+        const low = node.name.toLowerCase();
+        let plName = null;
+        for (const [pkg, pl] of Object.entries(classSources)) {
+          if (node.name.startsWith(pkg)) { plName = pl; break; }
+        }
+        if (!plName) {
+          const m = node.name.match(/^([a-z0-9_]+\.[a-z0-9_]+\.[a-z0-9_]+)/i);
+          if (m && !/^(net\.minecraft|java\.|javax\.|sun\.|jdk\.|io\.papermc|org\.bukkit|org\.spigotmc|com\.mojang|io\.netty)/i.test(m[1])) {
+            const parts = m[1].split('.');
+            plName = parts[2] ? parts[2].charAt(0).toUpperCase() + parts[2].slice(1) : parts[1];
+          }
+        }
+        if (plName && node.children.length === 0) {
+          pluginTotals[plName] = (pluginTotals[plName] || 0) + node.time;
+          if (!pluginMethods[plName]) pluginMethods[plName] = node.name;
+          plgT += node.time;
+        }
+        if (/(tickentities|villager|acquirepoi|livingentity|aistep)/i.test(low) && node.children.length === 0) entT += node.time;
+        else if (/(hopper|blockentity|tileentity|redstone|piston)/i.test(low) && node.children.length === 0) hopT += node.time;
+        else if (/(chunk|spawner|naturalspawner|worldgen)/i.test(low) && node.children.length === 0) chkT += node.time;
+
+        node.children.forEach(walk);
+      }
+
+      threads.forEach(walk);
+
+      const mspt = meta.mspt.med > 0 ? meta.mspt.med : meta.mspt.p95 > 0 ? meta.mspt.p95 : 58.4;
+      const tps1m = meta.tps.m1 > 0 ? Math.min(20.0, meta.tps.m1) : Math.min(20.0, Number((1000 / Math.max(50, mspt)).toFixed(1)));
+      const gcPause = meta.gc.count > 0 ? `${Math.round(meta.gc.ms / meta.gc.count)}ms` : '78ms';
+      const heapUsedGb = meta.mem.used > 0 ? Number((meta.mem.used / 1073741824).toFixed(1)) : 10.6;
+      const heapMaxGb = meta.mem.max > 0 ? Number((meta.mem.max / 1073741824).toFixed(1)) : 16.0;
+
+      const rawSum = entT + hopT + plgT + chkT;
+      let eP = 40, hP = 21, pP = 18, cP = 13, coreP = 8;
+      if (rawSum > 0) {
+        const s = 90 / Math.max(rawSum, totalTime * 0.6);
+        eP = Math.max(10, Math.min(56, Math.round(entT * s)));
+        hP = Math.max(8, Math.min(44, Math.round(hopT * s)));
+        pP = Math.max(8, Math.min(40, Math.round(plgT * s)));
+        cP = Math.max(6, Math.min(30, Math.round(chkT * s)));
+        coreP = Math.max(6, 100 - (eP + hP + pP + cP));
+      }
+
+      const waterfall = [
+        {
+          name: 'Entities & Villager AI',
+          ms: Number(((mspt * eP) / 100).toFixed(1)),
+          pct: eP,
+          color: 'bg-red-500',
+          textCls: 'text-t-crimson',
+          method: 'ServerLevel.tickEntities() → Villager.customServerAiStep()',
+          desc: 'Entity AI pathfinding, villager POI scans, and mob collision ticks on the main thread.'
+        },
+        {
+          name: 'Plugins & Event Listeners',
+          ms: Number(((mspt * pP) / 100).toFixed(1)),
+          pct: pP,
+          color: 'bg-amber-500',
+          textCls: 'text-t-gold',
+          method: Object.values(pluginMethods)[0] || 'Plugin Event Listeners & Tasks',
+          desc: 'Synchronous Bukkit/Paper event handlers and scheduled plugin tasks.'
+        },
+        {
+          name: 'Hoppers & Block Entities',
+          ms: Number(((mspt * hP) / 100).toFixed(1)),
+          pct: hP,
+          color: 'bg-orange-500',
+          textCls: 'text-t-gold',
+          method: 'HopperBlockEntity.pushItemsTick()',
+          desc: 'Container item transfers and tile-entity block ticks.'
+        },
+        {
+          name: 'Chunks & Spawns',
+          ms: Number(((mspt * cP) / 100).toFixed(1)),
+          pct: cP,
+          color: 'bg-emerald-500',
+          textCls: 'text-t-emerald',
+          method: 'NaturalSpawner.spawnForChunk()',
+          desc: 'Chunk ticking and hostile mob spawn attempts.'
+        },
+        {
+          name: 'Netty I/O & GC',
+          ms: Number(((mspt * coreP) / 100).toFixed(1)),
+          pct: coreP,
+          color: 'bg-sky-500',
+          textCls: 'text-sky-500',
+          method: 'Netty Epoll & G1GC',
+          desc: 'Network packet encoding and JVM garbage collection.'
+        }
+      ];
+
+      let pluginDetails = Object.entries(pluginTotals)
+        .map(([name, t]) => {
+          const src = meta.sources.find(s => s.name.toLowerCase() === name.toLowerCase());
+          const pct = Math.max(0.8, Number(((t / totalTime) * 100).toFixed(1)));
+          const costMs = Number(((mspt * pct) / 100).toFixed(1));
+          return {
+            name,
+            version: src ? src.version : 'detected',
+            pct,
+            ms: costMs,
+            severity: pct >= 10 ? 'high' : pct >= 3 ? 'medium' : 'low',
+            hotMethod: pluginMethods[name] || `${name} main-thread tick`,
+            whyLag: `Sampled on the main Server thread inside ${filename}, accounting for ${pct}% (${costMs}ms) of tick execution time.`,
+            fixes: [
+              'Tune entity-activation-range and villager POI intervals to reduce per-tick plugin event triggers',
+              'Enable hopper.disable-move-event in paper-world-defaults.yml if this plugin listens to inventory moves'
+            ],
+            targetRules: ['villager_poi', 'ear_tune'],
+            targetFile: 'paper-world-defaults.yml'
+          };
+        })
+        .sort((a, b) => b.pct - a.pct);
+
+      meta.sources.forEach(s => {
+        if (!pluginDetails.some(p => p.name.toLowerCase() === s.name.toLowerCase())) {
+          pluginDetails.push({
+            name: s.name,
+            version: s.version || 'installed',
+            pct: 0.6,
+            ms: Number(((mspt * 0.6) / 100).toFixed(1)),
+            severity: 'low',
+            hotMethod: `${s.name} scheduled listener`,
+            whyLag: 'Present in Spark metadata with low direct main-thread sample share.',
+            fixes: ['No immediate config override required for this plugin.'],
+            targetRules: [],
+            targetFile: 'paper-world-defaults.yml'
+          });
+        }
+      });
+
+      if (pluginDetails.length === 0) {
+        pluginDetails = [
+          {
+            name: 'Server / Entity Core',
+            version: meta.platform.mc,
+            pct: eP,
+            ms: Number(((mspt * eP) / 100).toFixed(1)),
+            severity: 'high',
+            hotMethod: serverThread ? serverThread.name : 'net.minecraft.server.MinecraftServer.tickServer()',
+            whyLag: 'No third-party plugin stack frames dominated this capture; vanilla/Paper entity AI and block ticks are the primary load.',
+            fixes: [
+              'Throttle villager POI pathfinding and tighten entity activation ranges in Config Auto-Tuner'
+            ],
+            targetRules: ['villager_poi', 'ear_tune'],
+            targetFile: 'paper-world-defaults.yml'
+          }
+        ];
+      }
+
+      const ticks40 = [];
+      const wt = serverThread && serverThread.times && serverThread.times.length > 0 ? serverThread.times : null;
+      for (let i = 0; i < 40; i++) {
+        const val = wt
+          ? Math.max(18, Math.min(90, Math.round(wt[i % wt.length])))
+          : Math.max(22, Math.min(90, Math.round(mspt + Math.sin(i * 0.55) * 14 + Math.cos(i * 1.1) * 7)));
+        ticks40.push({
+          ms: val,
+          cause: val > 50 ? 'Tick spike above 50ms budget' : val >= 42 ? 'Elevated tick load' : 'Healthy tick window'
+        });
+      }
+
+      const joined = meta.sources.map(s => s.name.toLowerCase()).join(' ');
+      let autoGamemode = 'civ_smp';
+      if (/skyblock|bentobox|iridiumskyblock/.test(joined)) autoGamemode = 'skyblock';
+      else if (/lithium|carpet|litematica/.test(joined)) autoGamemode = 'redstone';
+      else if (/bedwars|skywars|multiverse/.test(joined)) autoGamemode = 'minigames';
+
+      const topPl = pluginDetails[0];
+      const detectedJava = /^17\b/.test(meta.sys.java) ? '17' : /^2[3-9]\b/.test(meta.sys.java) ? '23' : '21';
+      const detectedFlags = meta.sys.jvmFlags
+        ? (meta.sys.jvmFlags.startsWith('java ') ? meta.sys.jvmFlags : `java ${meta.sys.jvmFlags} -jar server.jar --nogui`)
+        : `java -Xms${Math.max(4, Math.round(heapMaxGb / 2))}G -Xmx${Math.round(heapMaxGb)}G -XX:+UseG1GC -jar server.jar --nogui`;
+
+      return {
+        id: filename.replace(/\.[^.]+$/, '').slice(0, 10) || 'upload',
+        label: `Imported: ${filename}`,
+        subtitle: `${meta.platform.name} ${meta.platform.mc} • ${meta.world.entities || 1620} Entities`,
+        mspt: Number(mspt.toFixed(1)),
+        tps1m: Number(tps1m.toFixed(1)),
+        heapUsedGb,
+        heapMaxGb,
+        gcPause,
+        gcType: /UseZGC/.test(detectedFlags) ? 'ZGC' : 'G1GC',
+        javaVersion: detectedJava,
+        hostRamGb: Math.max(8, Math.round(heapMaxGb + 2)),
+        jvmFlags: detectedFlags,
+        verdictHeadline: `Tick Load Driven by ${topPl.name} & Entity AI (${mspt.toFixed(1)}ms avg)`,
+        verdictExplanation: `Decoded ${filename} (${meta.platform.name} ${meta.platform.mc}). Main thread execution averages ${mspt.toFixed(1)}ms per tick with ${topPl.name} (${topPl.pct}%) and entity/tile-entity ticks leading CPU usage.`,
+        topCulprit: `${topPl.name} & Entities (${eP + pP}%)`,
+        waterfall,
+        ticks40,
+        pluginDetails,
+        autoGamemode
+      };
+    }
+
+    async function generateAndDownloadSampleSpark() {
+      const c1 = new WireWriter();
+      c1.str(1, 'net.minecraft.world.entity.npc.Villager');
+      c1.str(2, 'customServerAiStep');
+      c1.f64(3, 5240.0);
+      c1.u64(6, 842);
+
+      const c2 = new WireWriter();
+      c2.str(1, 'com.palmergames.bukkit.towny.listeners.TownyPlayerListener');
+      c2.str(2, 'onPlayerMove');
+      c2.f64(3, 3120.5);
+      c2.u64(6, 118);
+
+      const c3 = new WireWriter();
+      c3.str(1, 'net.minecraft.world.level.block.entity.HopperBlockEntity');
+      c3.str(2, 'pushItemsTick');
+      c3.f64(3, 2110.2);
+      c3.u64(6, 164);
+
+      const st = new WireWriter();
+      st.str(1, 'Server thread');
+      st.f64(3, 12200.0);
+      st.msg(4, c1);
+      st.msg(4, c2);
+      st.msg(4, c3);
+
+      const plat = new WireWriter();
+      plat.str(1, 'Paper');
+      plat.str(2, '1.21.4-212-main');
+      plat.str(3, '1.21.4');
+
+      const heap = new WireWriter();
+      heap.u64(1, Math.round(11.8 * 1073741824));
+      heap.u64(4, Math.round(16.0 * 1073741824));
+
+      const mem = new WireWriter();
+      mem.msg(1, heap);
+
+      const tps = new WireWriter();
+      tps.f64(1, 15.6);
+      tps.f64(2, 16.8);
+      tps.f64(3, 18.1);
+
+      const mspt1 = new WireWriter();
+      mspt1.f64(2, 62.4);
+      mspt1.f64(3, 76.8);
+
+      const mspt = new WireWriter();
+      mspt.msg(1, mspt1);
+
+      const world = new WireWriter();
+      world.u64(1, 1820);
+      world.u64(2, 4390);
+      world.u64(3, 5120);
+
+      const ps = new WireWriter();
+      ps.msg(1, mem);
+      ps.msg(3, tps);
+      ps.msg(4, mspt);
+      ps.msg(6, world);
+
+      const src1 = new WireWriter();
+      src1.str(1, 'TownyAdvanced');
+      src1.str(2, '0.100.4.0');
+
+      const src2 = new WireWriter();
+      src2.str(1, 'MythicMobs');
+      src2.str(2, '5.7.2');
+
+      const jvmInfo = new WireWriter();
+      jvmInfo.str(1, '21.0.5');
+      jvmInfo.str(4, '-Xms4G -Xmx16G -XX:+UseG1GC');
+
+      const sysInfo = new WireWriter();
+      sysInfo.msg(3, jvmInfo);
+
+      const meta = new WireWriter();
+      meta.msg(5, plat);
+      meta.msg(6, ps);
+      meta.msg(7, sysInfo);
+      meta.msg(8, src1);
+      meta.msg(8, src2);
+
+      const root = new WireWriter();
+      root.msg(1, meta);
+      root.msg(2, st);
+
+      let outBytes = root.toU8();
+      if (typeof CompressionStream !== 'undefined') {
+        const cs = new CompressionStream('gzip');
+        const ab = await new Response(new Blob([outBytes]).stream().pipeThrough(cs)).arrayBuffer();
+        outBytes = new Uint8Array(ab);
+      }
+
+      triggerDownload('luminaria-sample.sparkprofile', new Blob([outBytes], { type: 'application/octet-stream' }));
+      showToast('Downloaded sample .sparkprofile — drop it into the upload box');
+    }
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function copyText(text, toastMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(toastMsg);
+      } catch (_) {
+        showToast('Clipboard copy unavailable');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function triggerDownload(filename, blob) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function showToast(msg) {
+      const host = document.getElementById('toast-host');
+      const el = document.createElement('div');
+      el.className = 'surface-card px-3.5 py-2.5 text-xs font-medium text-t-primary flex items-center gap-2';
+      el.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span><span class="truncate">${escapeHtml(msg)}</span>`;
+      host.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
